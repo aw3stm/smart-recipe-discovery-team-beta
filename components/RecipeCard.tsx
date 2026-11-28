@@ -16,7 +16,7 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
             src={recipe.image?.url || "/images/fallback-image.webp"}
             alt={recipe.image?.alt || recipe.title}
             fill
-            sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            sizes="(min-width: 80rem) 18.375rem, (min-width: 64rem) calc((100vw - 5rem) / 3), (min-width: 40rem) calc((100vw - 3.5rem) / 2), calc(100vw - 2rem)"
             className="object-cover"
           />
         </div>

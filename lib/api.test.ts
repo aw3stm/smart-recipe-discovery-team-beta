@@ -9,6 +9,10 @@ const FIXED_IMGUR_URL = "https://i.imgur.com/Z3B9xzn.png";
 const mockRecipe = {
   id: "123",
   title: "Margherita Pizza",
+};
+
+const recipeWithValidImage = {
+  ...mockRecipe,
   image: {
     url: "https://images.unsplash.com/photo-123",
     alt: "Margherita Pizza",
@@ -121,21 +125,28 @@ describe("Recipe API service", () => {
     expect(result.image.alt).toBe("Tomato");
   });
 
-  it("preserves valid recipes alongside corrected recipes", async () => {
+  it("preserves recipes with missing and valid images alongside corrected recipes", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
         ok: true,
         json: async () => ({
-          data: [mockRecipe, recipeWithBrokenImage],
+          data: [mockRecipe, recipeWithValidImage, recipeWithBrokenImage],
         }),
       }),
     );
 
     const result = await getAllRecipes();
 
-    expect(result).toHaveLength(2);
+    expect(result).toHaveLength(3);
     expect(result[0]).toEqual(mockRecipe);
-    expect(result[1].image.url).toBe(FIXED_IMGUR_URL);
+    expect(result[1]).toEqual(recipeWithValidImage);
+    expect(result[2]).toEqual({
+      ...recipeWithBrokenImage,
+      image: {
+        ...recipeWithBrokenImage.image,
+        url: FIXED_IMGUR_URL,
+      },
+    });
   });
 });
