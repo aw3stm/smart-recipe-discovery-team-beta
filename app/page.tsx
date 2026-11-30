@@ -6,7 +6,7 @@ export default async function Home() {
   const recipes = await getAllRecipes();
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-8">
+    <>
       <h1>FlavorCraft</h1>
       <p>Smart Recipe Discovery</p>
 
@@ -25,6 +25,6 @@ export default async function Home() {
           </RecipeGrid>
         )}
       </section>
-    </main>
+    </>
   );
 }
