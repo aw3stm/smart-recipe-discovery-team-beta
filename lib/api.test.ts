@@ -3,9 +3,28 @@ import { getAllRecipes, getSingularRecipe } from "./api";
 
 const BASE_API = "https://v2.api.noroff.dev/recipe-book/recipes";
 
+const BROKEN_IMGUR_URL = "https://imgur.com/a/R9eX4nV";
+const FIXED_IMGUR_URL = "https://i.imgur.com/Z3B9xzn.png";
+
 const mockRecipe = {
   id: "123",
   title: "Margherita Pizza",
+};
+
+const recipeWithValidImage = {
+  ...mockRecipe,
+  image: {
+    url: "https://images.unsplash.com/photo-123",
+    alt: "Margherita Pizza",
+  },
+};
+
+const recipeWithBrokenImage = {
+  ...mockRecipe,
+  image: {
+    url: BROKEN_IMGUR_URL,
+    alt: "Tomato",
+  },
 };
 
 afterEach(() => {
@@ -67,5 +86,67 @@ describe("Recipe API service", () => {
     await expect(getSingularRecipe("invalid-id")).rejects.toThrow(
       "Failed to fetch recipe invalid-id: 404",
     );
+  });
+
+  it("corrects the broken Imgur URL in the recipe feed", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ data: [recipeWithBrokenImage] }),
+      }),
+    );
+
+    const result = await getAllRecipes();
+
+    expect(result[0]).toEqual({
+      ...recipeWithBrokenImage,
+      image: {
+        ...recipeWithBrokenImage.image,
+        url: FIXED_IMGUR_URL,
+      },
+    });
+
+    expect(recipeWithBrokenImage.image.url).toBe(BROKEN_IMGUR_URL);
+  });
+
+  it("corrects the broken Imgur URL in a single recipe", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ data: recipeWithBrokenImage }),
+      }),
+    );
+
+    const result = await getSingularRecipe("123");
+
+    expect(result.image.url).toBe(FIXED_IMGUR_URL);
+    expect(result.image.alt).toBe("Tomato");
+  });
+
+  it("preserves recipes with missing and valid images alongside corrected recipes", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          data: [mockRecipe, recipeWithValidImage, recipeWithBrokenImage],
+        }),
+      }),
+    );
+
+    const result = await getAllRecipes();
+
+    expect(result).toHaveLength(3);
+    expect(result[0]).toEqual(mockRecipe);
+    expect(result[1]).toEqual(recipeWithValidImage);
+    expect(result[2]).toEqual({
+      ...recipeWithBrokenImage,
+      image: {
+        ...recipeWithBrokenImage.image,
+        url: FIXED_IMGUR_URL,
+      },
+    });
   });
 });
