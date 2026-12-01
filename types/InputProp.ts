@@ -5,4 +5,5 @@ export interface InputProps {
   label: string;
   placeholder?: string;
   required?: boolean;
+  autoComplete?: string;
 }

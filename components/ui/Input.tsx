@@ -1,8 +1,16 @@
 import type { InputProps } from "@/types/InputProp";
 
-function Input({ id, type, name, label, placeholder, required }: InputProps) {
+function Input({
+  id,
+  type,
+  name,
+  label,
+  placeholder,
+  required,
+  autoComplete,
+}: InputProps) {
   return (
-    <div>
+    <div className="flex flex-col gap-2">
       <label htmlFor={id}>{label}</label>
       <input
         id={id}
@@ -10,6 +18,8 @@ function Input({ id, type, name, label, placeholder, required }: InputProps) {
         name={name}
         placeholder={placeholder}
         required={required}
+        autoComplete={autoComplete}
+        className="rounded-[5px] bg-white p-2 md:p-4"
       />
     </div>
   );
