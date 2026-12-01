@@ -1,5 +1,6 @@
 "use client";
 
+import ClarityAnalytics from "@/components/analytics/ClarityAnalytics";
 import { createContext, useContext, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 
@@ -18,7 +19,7 @@ const ConsentContext = createContext<ConsentContextType | null>(null);
 
 let storageFailed = false;
 
-function saveConsent(status: ConsentStatus) {
+function saveConsent(status: ConsentStatus): boolean {
   try {
     localStorage.setItem(CONSENT_STORAGE_KEY, status);
     storageFailed = false;
@@ -27,6 +28,8 @@ function saveConsent(status: ConsentStatus) {
   }
 
   window.dispatchEvent(new Event(CONSENT_EVENT));
+
+  return !storageFailed;
 }
 
 function getConsent(): ConsentStatus {
@@ -69,12 +72,18 @@ export default function ConsentProvider({ children }: { children: ReactNode }) {
   }
 
   function rejectConsent() {
-    saveConsent("rejected");
+    const wasAccepted = consent === "accepted";
+    const saved = saveConsent("rejected");
+
+    if (wasAccepted && saved) {
+      window.location.reload();
+    }
   }
 
   return (
     <ConsentContext.Provider value={{ consent, acceptConsent, rejectConsent }}>
       {children}
+      <ClarityAnalytics hasConsent={consent === "accepted"} />
     </ConsentContext.Provider>
   );
 }
