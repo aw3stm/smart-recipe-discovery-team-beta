@@ -11,7 +11,11 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
           <span className="absolute top-3 left-0 z-1 rounded-r-full bg-[#D9D9D9] px-5 py-2 text-sm font-medium">
             {recipe.category}
           </span>
-          <FavoriteButton className="absolute top-3 right-3 z-1" />
+          <FavoriteButton
+            recipeId={recipe.id}
+            recipeTitle={recipe.title}
+            className="absolute top-3 right-3 z-1"
+          />
           <Image
             src={recipe.image?.url || "/images/fallback-image.webp"}
             alt={recipe.image?.alt || recipe.title}

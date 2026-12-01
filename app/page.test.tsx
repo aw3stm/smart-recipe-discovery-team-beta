@@ -5,6 +5,7 @@ import { render, screen } from "@testing-library/react";
 import { getAllRecipes } from "@/lib/api";
 import type { Recipe } from "@/types/Recipe";
 import Home from "./page";
+import { FavoritesProvider } from "@/context/FavoritesContext";
 
 vi.mock("@/lib/api", () => ({
   getAllRecipes: vi.fn(),
@@ -63,7 +64,9 @@ describe("Home page", () => {
       },
     ]);
 
-    render(await Home());
+    render(await Home(), {
+      wrapper: FavoritesProvider,
+    });
 
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getAllByRole("article")).toHaveLength(2);
@@ -81,7 +84,9 @@ describe("Home page", () => {
   });
 
   it("renders the FlavorCraft heading", async () => {
-    render(await Home());
+    render(await Home(), {
+      wrapper: FavoritesProvider,
+    });
 
     expect(
       screen.getByRole("heading", {
@@ -92,13 +97,17 @@ describe("Home page", () => {
   });
 
   it("fetches recipes using the API service", async () => {
-    render(await Home());
+    render(await Home(), {
+      wrapper: FavoritesProvider,
+    });
 
     expect(getAllRecipes).toHaveBeenCalledTimes(1);
   });
 
   it("displays an empty state when no recipes are available", async () => {
-    render(await Home());
+    render(await Home(), {
+      wrapper: FavoritesProvider,
+    });
 
     expect(screen.getByText("No recipes available.")).toBeInTheDocument();
   });
