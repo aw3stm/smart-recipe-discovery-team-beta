@@ -69,17 +69,16 @@ describe("Recipe detail page", () => {
     });
   });
 
-  it("renders the requested recipe title and description", async () => {
+  it("renders the requested recipe detail", async () => {
     render(await RecipePage(createProps()));
 
     expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: mockRecipe.title,
-      }),
+      screen.getByRole("region", { name: "Ingredients" }),
     ).toBeInTheDocument();
 
-    expect(screen.getByText(mockRecipe.description)).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Instructions" }),
+    ).toBeInTheDocument();
 
     expect(notFound).not.toHaveBeenCalled();
   });

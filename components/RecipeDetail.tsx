@@ -8,7 +8,7 @@ interface RecipeDetailProps {
 
 export default function RecipeDetail({ recipe }: RecipeDetailProps) {
   return (
-    <article className="space-y-8 bg-white text-black">
+    <article className="space-y-8 rounded-xl bg-white p-4 text-black shadow-sm md:p-6">
       <Link
         href="/"
         className="inline-block rounded-sm font-medium underline focus-visible:outline-2 focus-visible:outline-offset-4"
@@ -22,7 +22,7 @@ export default function RecipeDetail({ recipe }: RecipeDetailProps) {
             src={recipe.image?.url || "/images/fallback-image.webp"}
             alt={recipe.image?.alt || recipe.title}
             fill
-            sizes="(min-width: 72rem) 34.25rem, (min-width: 48rem) calc((100vw - 3.5rem) / 2), calc(100vw - 2rem)"
+            sizes="(min-width: 72rem) 32.75rem, (min-width: 48rem) calc((100vw - 6.5rem) / 2), calc(100vw - 4rem)"
             className="object-cover"
           />
         </div>
@@ -54,7 +54,7 @@ export default function RecipeDetail({ recipe }: RecipeDetailProps) {
               {recipe.tags.map((tag, index) => (
                 <li
                   key={`${tag}-${index}`}
-                  className="rounded-full bg-gray-100 px-3 py-1 text-sm leading-5 font-normal text-gray-900"
+                  className="rounded-full bg-[#FCE8F3] px-3 py-1 text-sm leading-5 font-normal text-black"
                 >
                   {tag}
                 </li>
@@ -64,7 +64,7 @@ export default function RecipeDetail({ recipe }: RecipeDetailProps) {
         </div>
       </header>
 
-      <div className="grid gap-8 md:grid-cols-2">
+      <div className="grid gap-8 border-t-2 border-[#DE1A86] pt-6 md:grid-cols-2 lg:border-t-0 lg:pt-0">
         <section aria-labelledby="ingredients-heading">
           <h2
             id="ingredients-heading"
@@ -81,7 +81,10 @@ export default function RecipeDetail({ recipe }: RecipeDetailProps) {
             ))}
           </ul>
         </section>
-        <section aria-labelledby="instructions-heading">
+        <section
+          aria-labelledby="instructions-heading"
+          className="border-t-2 border-[#DE1A86] pt-6 md:border-t-0 md:pt-0"
+        >
           <h2
             id="instructions-heading"
             className="text-[2rem] leading-10 font-semibold"
@@ -89,7 +92,7 @@ export default function RecipeDetail({ recipe }: RecipeDetailProps) {
             Instructions
           </h2>
 
-          <ol className="mt-4 list-decimal space-y-4 pl-6 text-lg leading-relaxed">
+          <ol className="mt-4 list-decimal space-y-4 pl-6 text-lg leading-relaxed marker:font-semibold marker:text-[#DE1A86]">
             {recipe.instructions.map((instruction, index) => (
               <li key={index}>{instruction}</li>
             ))}

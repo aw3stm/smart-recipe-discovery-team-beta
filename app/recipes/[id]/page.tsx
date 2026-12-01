@@ -1,6 +1,7 @@
 import { getSingularRecipe, RecipeNotFoundError } from "@/lib/api";
 import { notFound } from "next/navigation";
 import type { Recipe } from "@/types/Recipe";
+import RecipeDetail from "@/components/RecipeDetail";
 
 export default async function RecipePage({
   params,
@@ -19,10 +20,5 @@ export default async function RecipePage({
     throw error;
   }
 
-  return (
-    <article>
-      <h1>{recipe.title}</h1>
-      <p>{recipe.description}</p>
-    </article>
-  );
+  return <RecipeDetail recipe={recipe} />;
 }
