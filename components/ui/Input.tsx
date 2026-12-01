@@ -10,10 +10,12 @@ function Input({
   autoComplete,
   value,
   onChange,
+  error,
 }: InputProps) {
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor={id}>{label}</label>
+
       <input
         id={id}
         type={type}
@@ -23,8 +25,16 @@ function Input({
         autoComplete={autoComplete}
         value={value}
         onChange={onChange}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-error` : undefined}
         className="rounded-[5px] bg-white p-2 md:p-4"
       />
+
+      {error && (
+        <p id={`${id}-error`} className="text-sm text-red-600">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

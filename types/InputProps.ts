@@ -10,4 +10,5 @@ export interface InputProps {
   autoComplete?: string;
   value?: string;
   onChange?: (event: ChangeEvent<HTMLInputElement>) => void;
+  error?: string;
 }
