@@ -4,6 +4,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import type { ReactNode } from "react";
 
+vi.mock("@microsoft/clarity", () => ({
+  default: {
+    init: vi.fn(),
+    consentV2: vi.fn(),
+  },
+}));
+
 let ConsentProvider: typeof import("./ConsentProvider").default;
 let useConsent: typeof import("./ConsentProvider").useConsent;
 
