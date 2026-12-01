@@ -3,6 +3,14 @@ import FormContainer from "@/components/ui/FormContainer";
 import Link from "next/link";
 import Image from "next/image";
 
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Register | FlavorCraft",
+  description:
+    "Join the FlavorCraft community, discover delicious recipes and save your favorites.",
+};
+
 function RegisterPage() {
   return (
     <div className="mx-auto flex w-full flex-col items-center gap-6">
