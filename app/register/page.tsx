@@ -1,12 +1,23 @@
 import Input from "@/components/ui/Input";
 import FormContainer from "@/components/ui/FormContainer";
 import Link from "next/link";
+import Image from "next/image";
 
 function RegisterPage() {
   return (
     <div className="mx-auto flex w-full flex-col items-center gap-6">
       <div className="text-center">
-        <h1>Register</h1>
+        <h1 className="flex items-center justify-center gap-2">
+          <span aria-hidden="true">
+            <Image
+              src="/icons/user-pencil-icon.svg"
+              alt=""
+              width={24}
+              height={24}
+            />
+          </span>
+          Register
+        </h1>
         <p>There&apos;s room at our table</p>
       </div>
 
