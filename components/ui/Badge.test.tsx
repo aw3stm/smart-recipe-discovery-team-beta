@@ -1,0 +1,81 @@
+// @vitest-environment jsdom
+
+import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import Badge from "./Badge";
+
+describe("Badge", () => {
+  it("renders a category badge as a non-interactive span", () => {
+    render(<Badge variant="category" label="Dinner" />);
+
+    const badge = screen.getByText("Dinner");
+
+    expect(badge.tagName).toBe("SPAN");
+    expect(badge).not.toHaveAttribute("tabindex");
+    expect(badge.querySelector("svg")).not.toBeInTheDocument();
+  });
+
+  it("applies the category variant styling", () => {
+    render(<Badge variant="category" label="Dinner" />);
+
+    expect(screen.getByText("Dinner")).toHaveClass(
+      "rounded-r-full",
+      "bg-[#DE1A86]",
+      "text-white",
+    );
+  });
+
+  it.each([
+    { icon: "clock", label: "20-30 min", context: "Time:" },
+    { icon: "users", label: "4-5 pers", context: "Servings:" },
+    { icon: "chef-hat", label: "Easy", context: "Difficulty:" },
+  ] as const)(
+    "renders the $icon meta badge with accessible context",
+    ({ icon, label, context }) => {
+      render(<Badge variant="meta" icon={icon} label={label} />);
+
+      const badge = screen.getByText(label);
+      const svg = badge.querySelector("svg");
+
+      expect(badge.tagName).toBe("SPAN");
+      expect(badge).not.toHaveAttribute("tabindex");
+      expect(badge).toHaveTextContent(`${context} ${label}`);
+
+      expect(screen.getByText(context)).toHaveClass("sr-only");
+
+      expect(svg).toBeInTheDocument();
+      expect(svg).toHaveAttribute("fill", "currentColor");
+      expect(svg).toHaveAttribute("aria-hidden", "true");
+    },
+  );
+
+  it("applies the meta variant styling", () => {
+    render(<Badge variant="meta" icon="clock" label="30 min" />);
+
+    expect(screen.getByText("30 min")).toHaveClass(
+      "rounded-full",
+      "bg-[#FCE8F3]",
+      "text-black",
+    );
+  });
+
+  it.each(["category", "meta"] as const)(
+    "applies shared design system styling to the %s variant",
+    (variant) => {
+      render(
+        variant === "category" ? (
+          <Badge variant="category" label="Dinner" />
+        ) : (
+          <Badge variant="meta" icon="clock" label="Dinner" />
+        ),
+      );
+
+      expect(screen.getByText("Dinner")).toHaveClass(
+        "p-1",
+        "text-sm",
+        "leading-5",
+        "font-normal",
+      );
+    },
+  );
+});
