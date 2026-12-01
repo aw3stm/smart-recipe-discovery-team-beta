@@ -8,6 +8,8 @@ function Input({
   placeholder,
   required,
   autoComplete,
+  value,
+  onChange,
 }: InputProps) {
   return (
     <div className="flex flex-col gap-2">
@@ -19,6 +21,8 @@ function Input({
         placeholder={placeholder}
         required={required}
         autoComplete={autoComplete}
+        value={value}
+        onChange={onChange}
         className="rounded-[5px] bg-white p-2 md:p-4"
       />
     </div>

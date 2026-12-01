@@ -1,18 +1,38 @@
 "use client";
 import Input from "@/components/ui/Input";
 import Link from "next/link";
+import { useState } from "react";
+import type { RegisterUserData } from "@/types/RegisterUserData";
+import type { ChangeEvent } from "react";
 
 function RegisterForm() {
+  const [formData, setFormData] = useState<RegisterUserData>({
+    name: "",
+    email: "",
+    password: "",
+  });
+
+  function handleChange(event: ChangeEvent<HTMLInputElement>) {
+    const { name, value } = event.target;
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  }
+
   return (
     <form className="flex flex-col gap-2">
       <Input
         id="username"
         type="text"
-        name="username"
+        name="name"
         label="Username"
         placeholder="What should we call you?"
         required
         autoComplete="username"
+        value={formData.name}
+        onChange={handleChange}
       />
 
       <Input
@@ -23,6 +43,8 @@ function RegisterForm() {
         placeholder="Your email goes here"
         required
         autoComplete="email"
+        value={formData.email}
+        onChange={handleChange}
       />
 
       <Input
@@ -33,6 +55,8 @@ function RegisterForm() {
         placeholder="Your secret ingredient"
         required
         autoComplete="new-password"
+        value={formData.password}
+        onChange={handleChange}
       />
 
       <div className="flex flex-col gap-2">
