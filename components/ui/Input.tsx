@@ -1,4 +1,4 @@
-import type { InputProps } from "@/types/InputProp";
+import type { InputProps } from "@/types/InputProps";
 
 function Input({
   id,
