@@ -14,7 +14,8 @@ const variants: Record<ButtonVariant, string> = {
     "hover:bg-primary-dark hover:border-primary-dark hover:shadow-md " +
     "active:scale-95 motion-reduce:active:scale-100",
   secondary:
-    "rounded-lg transition-colors bg-foreground text-primary border-2 border-primary hover:bg-secondary",
+    "rounded-lg transition-colors bg-foreground text-primary border-2 border-primary " +
+    "hover:bg-secondary hover:text-primary-dark hover:border-primary-dark",
   ghost: "rounded-lg text-text underline-grow",
   icon: "rounded-full transition-colors bg-foreground text-text shadow-md hover:bg-secondary",
 };
