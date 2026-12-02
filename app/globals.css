@@ -1,1 +1,35 @@
 @import "tailwindcss";
+
+@theme {
+  --color-primary: #de1a86;
+  --color-primary-dark: #b0156a;
+  --color-secondary: #fce8f3;
+  --color-background: #f0f0f0;
+  --color-foreground: #ffffff;
+  --color-text: #000000;
+}
+
+@layer components {
+  .underline-grow {
+    background-image: linear-gradient(
+      var(--color-primary),
+      var(--color-primary)
+    );
+    background-repeat: no-repeat;
+    background-origin: content-box;
+    background-position: left bottom;
+    background-size: 0% 2px;
+    transition: background-size 300ms ease-out;
+  }
+
+  .underline-grow:hover,
+  .underline-grow:focus-visible {
+    background-size: 100% 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .underline-grow {
+      transition: none;
+    }
+  }
+}
