@@ -11,17 +11,73 @@ vi.mock("@microsoft/clarity", () => ({
   },
 }));
 
+const STORAGE_KEY = "flavorcraft-consent";
+
+const DEFAULT_PREFERENCES = {
+  necessary: true,
+  functional: false,
+  analytics: false,
+  marketing: false,
+} as const;
+
+const ACCEPTED_PREFERENCES = {
+  ...DEFAULT_PREFERENCES,
+  analytics: true,
+};
+
 let ConsentProvider: typeof import("./ConsentProvider").default;
 let useConsent: typeof import("./ConsentProvider").useConsent;
 
 function TestComponent() {
-  const { consent, acceptConsent, rejectConsent } = useConsent();
+  const {
+    consent,
+    preferences,
+    acceptConsent,
+    rejectConsent,
+    savePreferences,
+    storageError,
+  } = useConsent();
 
   return (
     <>
       <p>{consent}</p>
+
+      <p>Analytics: {String(preferences.analytics)}</p>
+      <p>Necessary: {String(preferences.necessary)}</p>
+      <p>Functional: {String(preferences.functional)}</p>
+      <p>Marketing: {String(preferences.marketing)}</p>
+      <p>Storage error: {String(storageError)}</p>
+
       <button onClick={acceptConsent}>Accept</button>
       <button onClick={rejectConsent}>Reject</button>
+
+      <button
+        onClick={() =>
+          savePreferences({
+            ...DEFAULT_PREFERENCES,
+            analytics: true,
+          })
+        }
+      >
+        Enable analytics
+      </button>
+
+      <button onClick={() => savePreferences(DEFAULT_PREFERENCES)}>
+        Disable analytics
+      </button>
+
+      <button
+        onClick={() =>
+          savePreferences({
+            necessary: true,
+            functional: true,
+            analytics: false,
+            marketing: true,
+          })
+        }
+      >
+        Enable unsupported categories
+      </button>
     </>
   );
 }
@@ -38,10 +94,15 @@ function renderProvider() {
   );
 }
 
+function readStoredConsent() {
+  return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+}
+
 describe("ConsentProvider", () => {
   beforeEach(async () => {
     localStorage.clear();
     vi.resetModules();
+    vi.clearAllMocks();
 
     const consentModule = await import("./ConsentProvider");
 
@@ -53,6 +114,13 @@ describe("ConsentProvider", () => {
     renderProvider();
 
     expect(screen.getByText("pending")).toBeInTheDocument();
+    expect(screen.getByText("Analytics: false")).toBeInTheDocument();
+  });
+
+  it("keeps necessary cookies enabled", () => {
+    renderProvider();
+
+    expect(screen.getByText("Necessary: true")).toBeInTheDocument();
   });
 
   it("allows the user to accept consent", () => {
@@ -61,7 +129,12 @@ describe("ConsentProvider", () => {
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));
 
     expect(screen.getByText("accepted")).toBeInTheDocument();
-    expect(localStorage.getItem("flavorcraft-consent")).toBe("accepted");
+    expect(screen.getByText("Analytics: true")).toBeInTheDocument();
+
+    expect(readStoredConsent()).toEqual({
+      consent: "accepted",
+      preferences: ACCEPTED_PREFERENCES,
+    });
   });
 
   it("allows the user to reject consent", () => {
@@ -70,23 +143,42 @@ describe("ConsentProvider", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
 
     expect(screen.getByText("rejected")).toBeInTheDocument();
-    expect(localStorage.getItem("flavorcraft-consent")).toBe("rejected");
+    expect(screen.getByText("Analytics: false")).toBeInTheDocument();
+
+    expect(readStoredConsent()).toEqual({
+      consent: "rejected",
+      preferences: DEFAULT_PREFERENCES,
+    });
   });
 
   it("loads previously accepted consent", () => {
-    localStorage.setItem("flavorcraft-consent", "accepted");
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        consent: "accepted",
+        preferences: ACCEPTED_PREFERENCES,
+      }),
+    );
 
     renderProvider();
 
     expect(screen.getByText("accepted")).toBeInTheDocument();
+    expect(screen.getByText("Analytics: true")).toBeInTheDocument();
   });
 
   it("loads previously rejected consent", () => {
-    localStorage.setItem("flavorcraft-consent", "rejected");
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        consent: "rejected",
+        preferences: DEFAULT_PREFERENCES,
+      }),
+    );
 
     renderProvider();
 
     expect(screen.getByText("rejected")).toBeInTheDocument();
+    expect(screen.getByText("Analytics: false")).toBeInTheDocument();
   });
 
   it("allows the user to withdraw consent", () => {
@@ -96,15 +188,93 @@ describe("ConsentProvider", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
 
     expect(screen.getByText("rejected")).toBeInTheDocument();
-    expect(localStorage.getItem("flavorcraft-consent")).toBe("rejected");
+    expect(screen.getByText("Analytics: false")).toBeInTheDocument();
+
+    expect(readStoredConsent()).toEqual({
+      consent: "rejected",
+      preferences: DEFAULT_PREFERENCES,
+    });
+  });
+
+  it("allows the user to save custom analytics preferences", () => {
+    renderProvider();
+
+    fireEvent.click(screen.getByRole("button", { name: "Enable analytics" }));
+
+    expect(screen.getByText("custom")).toBeInTheDocument();
+    expect(screen.getByText("Analytics: true")).toBeInTheDocument();
+
+    expect(readStoredConsent()).toEqual({
+      consent: "custom",
+      preferences: ACCEPTED_PREFERENCES,
+    });
+  });
+
+  it("allows the user to disable analytics through preferences", () => {
+    renderProvider();
+
+    fireEvent.click(screen.getByRole("button", { name: "Enable analytics" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Disable analytics" }));
+
+    expect(screen.getByText("custom")).toBeInTheDocument();
+    expect(screen.getByText("Analytics: false")).toBeInTheDocument();
+
+    expect(readStoredConsent()).toEqual({
+      consent: "custom",
+      preferences: DEFAULT_PREFERENCES,
+    });
+  });
+
+  it("loads previously saved custom preferences", () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        consent: "custom",
+        preferences: ACCEPTED_PREFERENCES,
+      }),
+    );
+
+    renderProvider();
+
+    expect(screen.getByText("custom")).toBeInTheDocument();
+    expect(screen.getByText("Analytics: true")).toBeInTheDocument();
+  });
+
+  it("keeps unsupported cookie categories disabled", () => {
+    renderProvider();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Enable unsupported categories",
+      }),
+    );
+
+    expect(screen.getByText("Functional: false")).toBeInTheDocument();
+    expect(screen.getByText("Marketing: false")).toBeInTheDocument();
+
+    expect(readStoredConsent()).toEqual({
+      consent: "custom",
+      preferences: DEFAULT_PREFERENCES,
+    });
   });
 
   it("does not accept invalid stored consent", () => {
-    localStorage.setItem("flavorcraft-consent", "invalid");
+    localStorage.setItem(STORAGE_KEY, "invalid");
 
     renderProvider();
 
     expect(screen.getByText("pending")).toBeInTheDocument();
+    expect(screen.getByText("Analytics: false")).toBeInTheDocument();
+  });
+
+  it("does not automatically accept legacy consent", () => {
+    localStorage.setItem(STORAGE_KEY, "accepted");
+
+    renderProvider();
+
+    expect(screen.getByText("pending")).toBeInTheDocument();
+    expect(screen.getByText("Analytics: false")).toBeInTheDocument();
   });
 
   it("handles storage read errors", () => {
@@ -118,6 +288,8 @@ describe("ConsentProvider", () => {
       renderProvider();
 
       expect(screen.getByText("pending")).toBeInTheDocument();
+      expect(screen.getByText("Analytics: false")).toBeInTheDocument();
+      expect(screen.getByText("Storage error: true")).toBeInTheDocument();
     } finally {
       spy.mockRestore();
     }
@@ -136,6 +308,8 @@ describe("ConsentProvider", () => {
       fireEvent.click(screen.getByRole("button", { name: "Accept" }));
 
       expect(screen.getByText("pending")).toBeInTheDocument();
+      expect(screen.getByText("Analytics: false")).toBeInTheDocument();
+      expect(screen.getByText("Storage error: true")).toBeInTheDocument();
     } finally {
       spy.mockRestore();
     }

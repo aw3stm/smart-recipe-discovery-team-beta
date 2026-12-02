@@ -4,6 +4,7 @@ import "./globals.css";
 import SkipLink from "@/components/layout/SkipLink";
 import SiteHeader from "@/components/layout/SiteHeader";
 import SiteFooter from "@/components/layout/SiteFooter";
+import CookieConsent from "@/components/consent/CookieConsent";
 
 export const metadata: Metadata = {
   title: "FlavorCraft",
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </main>
           <SiteFooter />
+          <CookieConsent />
         </ConsentProvider>
       </body>
     </html>
