@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef } from "react";
+import ChevronDownIcon from "@/components/icons/ChevronDownIcon";
 import { Button } from "@/components/ui/Button";
 
 interface FilterSelectProps {
@@ -30,20 +31,23 @@ function FilterSelect({
       <label htmlFor={selectId} className="mb-1 block font-semibold">
         {label}
       </label>
-      <select
-        ref={selectRef}
-        id={selectId}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className={`h-12 w-full cursor-pointer rounded-lg border-2 px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${activeStyles}`}
-      >
-        <option value="">{allLabel}</option>
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
+      <div className="relative">
+        <select
+          ref={selectRef}
+          id={selectId}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className={`h-12 w-full cursor-pointer appearance-none rounded-lg border pr-10 pl-3 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${activeStyles}`}
+        >
+          <option value="">{allLabel}</option>
+          {options.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </select>
+        <ChevronDownIcon className="pointer-events-none absolute top-3.5 right-3" />
+      </div>
     </div>
   );
 }
