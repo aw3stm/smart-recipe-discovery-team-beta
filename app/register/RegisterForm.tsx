@@ -8,6 +8,7 @@ import type { ChangeEvent, SubmitEvent } from "react";
 import { registerUser } from "@/lib/auth";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
+import Alert from "@/components/ui/Alert";
 
 function RegisterForm() {
   const router = useRouter();
@@ -26,6 +27,7 @@ function RegisterForm() {
 
   const [apiError, setApiError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [apiSuccess, setApiSuccess] = useState("");
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const { name, value } = event.target;
@@ -38,6 +40,9 @@ function RegisterForm() {
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (isLoading || apiSuccess) return;
+
     setApiError("");
 
     const newErrors = {
@@ -78,7 +83,11 @@ function RegisterForm() {
 
     try {
       await registerUser(formData);
-      router.push("/login");
+      setApiSuccess("Registration successful.\nRedirecting to login...");
+
+      setTimeout(() => {
+        router.push("/login");
+      }, 3000);
     } catch (error) {
       setApiError(
         error instanceof Error
@@ -132,17 +141,15 @@ function RegisterForm() {
       />
 
       <div className="flex flex-col gap-2">
-        {apiError && (
-          <p role="alert" className="text-sm text-red-600">
-            {apiError}
-          </p>
-        )}
+        {apiError && <Alert variant="error" message={apiError} />}
+
+        {apiSuccess && <Alert variant="success" message={apiSuccess} />}
 
         <Button
           type="submit"
           variant="primary"
           size="md"
-          disabled={isLoading}
+          disabled={isLoading || !!apiSuccess}
           className="mt-4"
         >
           {isLoading ? "Registering..." : "Let's get cooking!"}

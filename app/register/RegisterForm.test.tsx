@@ -92,7 +92,7 @@ describe("Registration form", () => {
     expect(registerUser).not.toHaveBeenCalled();
   });
 
-  it("registers a valid user and redirects to login", async () => {
+  it("registers a valid user, displays success and redirects to login", async () => {
     vi.mocked(registerUser).mockResolvedValue({
       name: "test_user",
       email: "test@stud.noroff.no",
@@ -103,15 +103,28 @@ describe("Registration form", () => {
     fillValidForm();
     submitForm();
 
-    await waitFor(() => {
-      expect(registerUser).toHaveBeenCalledWith({
-        name: "test_user",
-        email: "test@stud.noroff.no",
-        password: "password123",
-      });
-
-      expect(mockPush).toHaveBeenCalledWith("/login");
+    expect(registerUser).toHaveBeenCalledWith({
+      name: "test_user",
+      email: "test@stud.noroff.no",
+      password: "password123",
     });
+
+    expect(
+      await screen.findByText(/Registration successful/),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("button", { name: "Let's get cooking!" }),
+    ).toBeDisabled();
+
+    expect(mockPush).not.toHaveBeenCalled();
+
+    await waitFor(
+      () => {
+        expect(mockPush).toHaveBeenCalledWith("/login");
+      },
+      { timeout: 4000 },
+    );
   });
 
   it("displays API errors when registration fails", async () => {
