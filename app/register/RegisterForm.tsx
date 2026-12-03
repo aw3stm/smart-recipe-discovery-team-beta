@@ -7,6 +7,7 @@ import type { RegisterUserData } from "@/types/RegisterUserData";
 import type { ChangeEvent, SubmitEvent } from "react";
 import { registerUser } from "@/lib/auth";
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/Button";
 
 function RegisterForm() {
   const router = useRouter();
@@ -137,16 +138,21 @@ function RegisterForm() {
           </p>
         )}
 
-        <button
+        <Button
           type="submit"
+          variant="primary"
+          size="md"
           disabled={isLoading}
-          className="mt-4 rounded-[5px] bg-[#888888] p-2 disabled:opacity-50 md:p-4"
+          className="mt-4"
         >
           {isLoading ? "Registering..." : "Let's get cooking!"}
-        </button>
+        </Button>
 
         <p className="text-center">
-          Already part of the kitchen? <Link href="/login">Log in</Link>
+          Already part of the kitchen?{" "}
+          <Link href="/login" className="font-semibold text-primary">
+            Log in
+          </Link>
         </p>
       </div>
     </form>
