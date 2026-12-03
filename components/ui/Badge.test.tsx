@@ -20,8 +20,8 @@ describe("Badge", () => {
 
     expect(screen.getByText("Dinner")).toHaveClass(
       "rounded-r-full",
-      "bg-[#DE1A86]",
-      "text-white",
+      "bg-primary",
+      "text-foreground",
     );
   });
 
@@ -54,8 +54,8 @@ describe("Badge", () => {
 
     expect(screen.getByText("30 min")).toHaveClass(
       "rounded-full",
-      "bg-[#FCE8F3]",
-      "text-black",
+      "bg-secondary",
+      "text-text",
     );
   });
 
