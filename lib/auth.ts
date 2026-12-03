@@ -11,10 +11,14 @@ export async function registerUser(user: RegisterUserData) {
     },
   });
 
-  const data = await response.json();
+  const data = await response.json().catch(() => {
+    throw new Error("Registration failed. Please try again.");
+  });
 
   if (!response.ok) {
-    throw new Error(data.errors?.[0]?.message ?? "Failed to register user");
+    throw new Error(
+      data.errors?.[0]?.message ?? "Registration failed. Please try again.",
+    );
   }
 
   return data.data;

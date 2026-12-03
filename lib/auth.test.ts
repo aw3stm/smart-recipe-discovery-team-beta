@@ -68,7 +68,7 @@ describe("Registration API service", () => {
     });
 
     await expect(registerUser(mockUser)).rejects.toThrow(
-      "Failed to register user",
+      "Registration failed. Please try again.",
     );
   });
 
@@ -76,5 +76,20 @@ describe("Registration API service", () => {
     mockFetch.mockRejectedValue(new Error("Network error"));
 
     await expect(registerUser(mockUser)).rejects.toThrow("Network error");
+  });
+
+  it("throws a user-friendly error for non-JSON responses", async () => {
+    mockFetch.mockResolvedValue(
+      new Response("<html>Bad Gateway</html>", {
+        status: 502,
+        headers: {
+          "Content-Type": "text/html",
+        },
+      }),
+    );
+
+    await expect(registerUser(mockUser)).rejects.toThrow(
+      "Registration failed. Please try again.",
+    );
   });
 });
