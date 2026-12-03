@@ -1,6 +1,5 @@
 import { getAllRecipes } from "@/lib/api";
-import RecipeGrid from "@/components/RecipeGrid";
-import RecipeCard from "@/components/RecipeCard";
+import RecipeExplorer from "@/components/RecipeExplorer";
 
 export default async function Home() {
   const recipes = await getAllRecipes();
@@ -16,13 +15,7 @@ export default async function Home() {
         {recipes.length === 0 ? (
           <p>No recipes available.</p>
         ) : (
-          <RecipeGrid>
-            {recipes.map((recipe) => (
-              <li key={recipe.id}>
-                <RecipeCard recipe={recipe} />
-              </li>
-            ))}
-          </RecipeGrid>
+          <RecipeExplorer recipes={recipes} />
         )}
       </section>
     </>
