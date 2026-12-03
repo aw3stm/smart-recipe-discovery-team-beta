@@ -74,6 +74,12 @@ describe("RecipeDetail", () => {
     expect(screen.getByText("4")).toBeInTheDocument();
   });
 
+  it("renders the recipe category", () => {
+    render(<RecipeDetail recipe={mockRecipe} />);
+
+    expect(screen.getByText(mockRecipe.category)).toBeInTheDocument();
+  });
+
   it("renders all recipe tags", () => {
     render(<RecipeDetail recipe={mockRecipe} />);
 
@@ -104,14 +110,13 @@ describe("RecipeDetail", () => {
     });
 
     const list = within(ingredients).getByRole("list");
+    const items = within(list).getAllByRole("listitem");
 
     expect(list.tagName).toBe("UL");
+    expect(items).toHaveLength(2);
 
-    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
-
-    expect(within(list).getByText("1 ball Pizza dough")).toBeInTheDocument();
-
-    expect(within(list).getByText("200 g Mozzarella")).toBeInTheDocument();
+    expect(items[0]).toHaveTextContent(/^Pizza dough\s*1 ball$/);
+    expect(items[1]).toHaveTextContent(/^Mozzarella\s*200 g$/);
   });
 
   it("renders instructions as an ordered list in the correct sequence", () => {
