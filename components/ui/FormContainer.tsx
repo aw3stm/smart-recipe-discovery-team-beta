@@ -6,7 +6,7 @@ interface FormContainerProps {
 
 function FormContainer({ children }: FormContainerProps) {
   return (
-    <div className="w-full max-w-101.5 rounded-lg bg-[#D9D9D9] p-5">
+    <div className="bg-forground w-full max-w-101.5 rounded-lg p-5">
       {children}
     </div>
   );
