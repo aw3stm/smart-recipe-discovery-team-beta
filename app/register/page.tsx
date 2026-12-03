@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 function RegisterPage() {
   return (
-    <div className="mx-auto flex w-full flex-col items-center gap-6">
+    <div className="mx-auto flex w-full flex-col items-center gap-6 font-medium">
       <div className="text-center">
         <h1 className="flex items-center justify-center gap-2">
           <span aria-hidden="true">
