@@ -27,7 +27,7 @@ function Input({
         onChange={onChange}
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : undefined}
-        className="rounded-[5px] bg-white p-2 md:p-4"
+        className="rounded-[5px] bg-white p-2 inset-shadow-[0_2px_4px_rgba(0,0,0,0.20)] md:p-4"
       />
 
       {error && (
