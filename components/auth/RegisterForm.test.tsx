@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { registerUser } from "@/lib/auth";
-import RegisterForm from "../../app/register/RegisterForm";
+import RegisterForm from "./RegisterForm";
 
 const mockPush = vi.fn();
 
