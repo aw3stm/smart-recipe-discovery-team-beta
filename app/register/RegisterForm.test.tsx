@@ -32,7 +32,7 @@ function fillValidForm() {
 }
 
 function submitForm() {
-  fireEvent.click(screen.getByRole("button", { name: "Let's get cooking!" }));
+  fireEvent.click(screen.getByRole("button", { name: "Register" }));
 }
 
 describe("Registration form", () => {
@@ -113,9 +113,7 @@ describe("Registration form", () => {
       await screen.findByText(/Registration successful/),
     ).toBeInTheDocument();
 
-    expect(
-      screen.getByRole("button", { name: "Let's get cooking!" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Register" })).toBeDisabled();
 
     expect(mockPush).not.toHaveBeenCalled();
 

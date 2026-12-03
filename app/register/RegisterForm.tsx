@@ -106,7 +106,7 @@ function RegisterForm() {
         type="text"
         name="name"
         label="Username"
-        placeholder="What should we call you?"
+        placeholder="YourName"
         required
         autoComplete="username"
         value={formData.name}
@@ -119,7 +119,7 @@ function RegisterForm() {
         type="email"
         name="email"
         label="Email"
-        placeholder="Your email goes here"
+        placeholder="example@email.com"
         required
         autoComplete="email"
         value={formData.email}
@@ -132,7 +132,7 @@ function RegisterForm() {
         type="password"
         name="password"
         label="Password"
-        placeholder="Your secret ingredient"
+        placeholder="********"
         required
         autoComplete="new-password"
         value={formData.password}
@@ -152,13 +152,13 @@ function RegisterForm() {
           disabled={isLoading || !!apiSuccess}
           className="mt-4"
         >
-          {isLoading ? "Registering..." : "Let's get cooking!"}
+          {isLoading ? "Registering..." : "Register"}
         </Button>
 
         <p className="text-center">
-          Already part of the kitchen?{" "}
+          Already have an account?{" "}
           <Link href="/login" className="font-semibold text-primary">
-            Log in
+            Log in here
           </Link>
         </p>
       </div>
