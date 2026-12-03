@@ -1,7 +1,7 @@
-import FormContainer from "@/components/ui/FormContainer";
+import FormContainer from "@/components/ui/form/FormContainer";
 import Image from "next/image";
 import type { Metadata } from "next";
-import RegisterForm from "./RegisterForm";
+import RegisterForm from "../../components/auth/RegisterForm";
 
 export const metadata: Metadata = {
   title: "Register | FlavorCraft",

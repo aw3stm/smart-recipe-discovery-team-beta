@@ -1,6 +1,6 @@
 "use client";
 
-import Input from "@/components/ui/Input";
+import Input from "@/components/ui/form/Input";
 import Link from "next/link";
 import { useState } from "react";
 import type { RegisterUserData } from "@/types/RegisterUserData";
