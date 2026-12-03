@@ -3,9 +3,24 @@ import type { Recipe } from "@/types/Recipe";
 import { filterRecipes, getFilterOptions } from "./filterRecipes";
 
 const recipes = [
-  { title: "Greek Salad", category: "Lunch", tags: ["Vegetarian", "Quick"] },
-  { title: "Margherita Pizza", category: "Dinner", tags: ["vegetarian "] },
-  { title: "Pepperoni Pizza", category: "dinner", tags: ["Meat"] },
+  {
+    title: "Greek Salad",
+    description: "Fresh salad with feta.",
+    category: "Lunch",
+    tags: ["Vegetarian", "Quick"],
+  },
+  {
+    title: "Margherita Pizza",
+    description: "A classic Italian pizza.",
+    category: "Dinner",
+    tags: ["vegetarian "],
+  },
+  {
+    title: "Pepperoni Pizza",
+    description: "Pizza with spicy sausage.",
+    category: "dinner",
+    tags: ["Meat"],
+  },
 ] as Recipe[];
 
 const noFilters = { query: "", category: "", tag: "" };
@@ -27,6 +42,14 @@ describe("getFilterOptions", () => {
 describe("filterRecipes", () => {
   it("returns all recipes when no filters are selected", () => {
     expect(getTitles({})).toHaveLength(3);
+  });
+
+  it("searches the title", () => {
+    expect(getTitles({ query: "pepperoni" })).toEqual(["Pepperoni Pizza"]);
+  });
+
+  it("searches the description", () => {
+    expect(getTitles({ query: "feta" })).toEqual(["Greek Salad"]);
   });
 
   it("filters by tag", () => {

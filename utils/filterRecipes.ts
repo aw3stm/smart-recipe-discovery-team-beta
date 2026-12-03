@@ -23,7 +23,9 @@ export function filterRecipes(
   { query, category, tag }: RecipeFilterValues,
 ): Recipe[] {
   return recipes.filter((recipe) => {
-    const matchesQuery = normalise(recipe.title).includes(normalise(query));
+    const matchesQuery = [recipe.title, recipe.description].some((text) =>
+      normalise(text).includes(normalise(query)),
+    );
     const matchesCategory =
       !category || normalise(recipe.category) === normalise(category);
     const matchesTag =
