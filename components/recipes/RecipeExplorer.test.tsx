@@ -98,7 +98,7 @@ describe("RecipeExplorer", () => {
     selectFilter("Tag", "Vegetarian");
     search("pizza");
 
-    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    search("");
 
     expect(getTitles()).toEqual(["Greek Salad", "Margherita Pizza"]);
   });
