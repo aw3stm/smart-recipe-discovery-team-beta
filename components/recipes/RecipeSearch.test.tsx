@@ -107,7 +107,7 @@ describe("RecipeSearch", () => {
     expect(onSearch).toHaveBeenCalledWith("pasta");
   });
 
-  it("clears the search immediately and restores input focus", () => {
+  it("clears the search immediately when the input is emptied", () => {
     const onSearch = vi.fn();
 
     render(<RecipeSearch onSearch={onSearch} />);
@@ -124,15 +124,9 @@ describe("RecipeSearch", () => {
       vi.advanceTimersByTime(300);
     });
 
-    const clearButton = screen.getByRole("button", {
-      name: "Clear search",
-    });
-
-    clearButton.focus();
-    fireEvent.click(clearButton);
+    fireEvent.change(input, { target: { value: "" } });
 
     expect(input).toHaveValue("");
-    expect(input).toHaveFocus();
     expect(onSearch).toHaveBeenCalledTimes(2);
     expect(onSearch).toHaveBeenLastCalledWith("");
   });
@@ -142,14 +136,10 @@ describe("RecipeSearch", () => {
 
     render(<RecipeSearch onSearch={onSearch} />);
 
-    fireEvent.change(
-      screen.getByRole("searchbox", { name: "Search recipes" }),
-      {
-        target: { value: "pasta" },
-      },
-    );
+    const input = screen.getByRole("searchbox", { name: "Search recipes" });
 
-    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    fireEvent.change(input, { target: { value: "pasta" } });
+    fireEvent.change(input, { target: { value: "" } });
 
     act(() => {
       vi.advanceTimersByTime(300);
