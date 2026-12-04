@@ -1,0 +1,317 @@
+// @vitest-environment jsdom
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import type { ReactNode } from "react";
+
+vi.mock("@microsoft/clarity", () => ({
+  default: {
+    init: vi.fn(),
+    consentV2: vi.fn(),
+  },
+}));
+
+const STORAGE_KEY = "flavorcraft-consent";
+
+const DEFAULT_PREFERENCES = {
+  necessary: true,
+  functional: false,
+  analytics: false,
+  marketing: false,
+} as const;
+
+const ACCEPTED_PREFERENCES = {
+  ...DEFAULT_PREFERENCES,
+  analytics: true,
+};
+
+let ConsentProvider: typeof import("./ConsentProvider").default;
+let useConsent: typeof import("./ConsentProvider").useConsent;
+
+function TestComponent() {
+  const {
+    consent,
+    preferences,
+    acceptConsent,
+    rejectConsent,
+    savePreferences,
+    storageError,
+  } = useConsent();
+
+  return (
+    <>
+      <p>{consent}</p>
+
+      <p>Analytics: {String(preferences.analytics)}</p>
+      <p>Necessary: {String(preferences.necessary)}</p>
+      <p>Functional: {String(preferences.functional)}</p>
+      <p>Marketing: {String(preferences.marketing)}</p>
+      <p>Storage error: {String(storageError)}</p>
+
+      <button onClick={acceptConsent}>Accept</button>
+      <button onClick={rejectConsent}>Reject</button>
+
+      <button
+        onClick={() =>
+          savePreferences({
+            ...DEFAULT_PREFERENCES,
+            analytics: true,
+          })
+        }
+      >
+        Enable analytics
+      </button>
+
+      <button onClick={() => savePreferences(DEFAULT_PREFERENCES)}>
+        Disable analytics
+      </button>
+
+      <button
+        onClick={() =>
+          savePreferences({
+            necessary: true,
+            functional: true,
+            analytics: false,
+            marketing: true,
+          })
+        }
+      >
+        Enable unsupported categories
+      </button>
+    </>
+  );
+}
+
+function TestProvider({ children }: { children: ReactNode }) {
+  return <ConsentProvider>{children}</ConsentProvider>;
+}
+
+function renderProvider() {
+  return render(
+    <TestProvider>
+      <TestComponent />
+    </TestProvider>,
+  );
+}
+
+function readStoredConsent() {
+  return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+}
+
+describe("ConsentProvider", () => {
+  beforeEach(async () => {
+    localStorage.clear();
+    vi.resetModules();
+    vi.clearAllMocks();
+
+    const consentModule = await import("./ConsentProvider");
+
+    ConsentProvider = consentModule.default;
+    useConsent = consentModule.useConsent;
+  });
+
+  it("starts without consent", () => {
+    renderProvider();
+
+    expect(screen.getByText("pending")).toBeInTheDocument();
+    expect(screen.getByText("Analytics: false")).toBeInTheDocument();
+  });
+
+  it("keeps necessary cookies enabled", () => {
+    renderProvider();
+
+    expect(screen.getByText("Necessary: true")).toBeInTheDocument();
+  });
+
+  it("allows the user to accept consent", () => {
+    renderProvider();
+
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+
+    expect(screen.getByText("accepted")).toBeInTheDocument();
+    expect(screen.getByText("Analytics: true")).toBeInTheDocument();
+
+    expect(readStoredConsent()).toEqual({
+      consent: "accepted",
+      preferences: ACCEPTED_PREFERENCES,
+    });
+  });
+
+  it("allows the user to reject consent", () => {
+    renderProvider();
+
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+
+    expect(screen.getByText("rejected")).toBeInTheDocument();
+    expect(screen.getByText("Analytics: false")).toBeInTheDocument();
+
+    expect(readStoredConsent()).toEqual({
+      consent: "rejected",
+      preferences: DEFAULT_PREFERENCES,
+    });
+  });
+
+  it("loads previously accepted consent", () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        consent: "accepted",
+        preferences: ACCEPTED_PREFERENCES,
+      }),
+    );
+
+    renderProvider();
+
+    expect(screen.getByText("accepted")).toBeInTheDocument();
+    expect(screen.getByText("Analytics: true")).toBeInTheDocument();
+  });
+
+  it("loads previously rejected consent", () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        consent: "rejected",
+        preferences: DEFAULT_PREFERENCES,
+      }),
+    );
+
+    renderProvider();
+
+    expect(screen.getByText("rejected")).toBeInTheDocument();
+    expect(screen.getByText("Analytics: false")).toBeInTheDocument();
+  });
+
+  it("allows the user to withdraw consent", () => {
+    renderProvider();
+
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+
+    expect(screen.getByText("rejected")).toBeInTheDocument();
+    expect(screen.getByText("Analytics: false")).toBeInTheDocument();
+
+    expect(readStoredConsent()).toEqual({
+      consent: "rejected",
+      preferences: DEFAULT_PREFERENCES,
+    });
+  });
+
+  it("allows the user to save custom analytics preferences", () => {
+    renderProvider();
+
+    fireEvent.click(screen.getByRole("button", { name: "Enable analytics" }));
+
+    expect(screen.getByText("custom")).toBeInTheDocument();
+    expect(screen.getByText("Analytics: true")).toBeInTheDocument();
+
+    expect(readStoredConsent()).toEqual({
+      consent: "custom",
+      preferences: ACCEPTED_PREFERENCES,
+    });
+  });
+
+  it("allows the user to disable analytics through preferences", () => {
+    renderProvider();
+
+    fireEvent.click(screen.getByRole("button", { name: "Enable analytics" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Disable analytics" }));
+
+    expect(screen.getByText("custom")).toBeInTheDocument();
+    expect(screen.getByText("Analytics: false")).toBeInTheDocument();
+
+    expect(readStoredConsent()).toEqual({
+      consent: "custom",
+      preferences: DEFAULT_PREFERENCES,
+    });
+  });
+
+  it("loads previously saved custom preferences", () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        consent: "custom",
+        preferences: ACCEPTED_PREFERENCES,
+      }),
+    );
+
+    renderProvider();
+
+    expect(screen.getByText("custom")).toBeInTheDocument();
+    expect(screen.getByText("Analytics: true")).toBeInTheDocument();
+  });
+
+  it("keeps unsupported cookie categories disabled", () => {
+    renderProvider();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Enable unsupported categories",
+      }),
+    );
+
+    expect(screen.getByText("Functional: false")).toBeInTheDocument();
+    expect(screen.getByText("Marketing: false")).toBeInTheDocument();
+
+    expect(readStoredConsent()).toEqual({
+      consent: "custom",
+      preferences: DEFAULT_PREFERENCES,
+    });
+  });
+
+  it("does not accept invalid stored consent", () => {
+    localStorage.setItem(STORAGE_KEY, "invalid");
+
+    renderProvider();
+
+    expect(screen.getByText("pending")).toBeInTheDocument();
+    expect(screen.getByText("Analytics: false")).toBeInTheDocument();
+  });
+
+  it("does not automatically accept legacy consent", () => {
+    localStorage.setItem(STORAGE_KEY, "accepted");
+
+    renderProvider();
+
+    expect(screen.getByText("pending")).toBeInTheDocument();
+    expect(screen.getByText("Analytics: false")).toBeInTheDocument();
+  });
+
+  it("handles storage read errors", () => {
+    const spy = vi
+      .spyOn(Storage.prototype, "getItem")
+      .mockImplementation(() => {
+        throw new Error("Storage unavailable");
+      });
+
+    try {
+      renderProvider();
+
+      expect(screen.getByText("pending")).toBeInTheDocument();
+      expect(screen.getByText("Analytics: false")).toBeInTheDocument();
+      expect(screen.getByText("Storage error: true")).toBeInTheDocument();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("handles storage write errors", () => {
+    renderProvider();
+
+    const spy = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new Error("Storage unavailable");
+      });
+
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+
+      expect(screen.getByText("pending")).toBeInTheDocument();
+      expect(screen.getByText("Analytics: false")).toBeInTheDocument();
+      expect(screen.getByText("Storage error: true")).toBeInTheDocument();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
