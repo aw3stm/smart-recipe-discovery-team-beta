@@ -33,7 +33,9 @@ const baseStyles =
 export default function Badge(props: BadgeProps) {
   if (props.variant === "category") {
     return (
-      <span className={`${baseStyles} rounded-r-full bg-[#DE1A86] text-white`}>
+      <span
+        className={`${baseStyles} rounded-r-full bg-primary text-foreground`}
+      >
         {props.label}
       </span>
     );
@@ -42,7 +44,7 @@ export default function Badge(props: BadgeProps) {
   const Icon = metaIcons[props.icon];
 
   return (
-    <span className={`${baseStyles} rounded-full bg-[#FCE8F3] text-black`}>
+    <span className={`${baseStyles} rounded-full bg-secondary text-text`}>
       <Icon />
       <span className="sr-only">{metaContext[props.icon]}: </span>
       {props.label}
