@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import RecipeCard from "@/components/RecipeCard";
-import RecipeFilters from "@/components/RecipeFilters";
+import RecipeFilters from "@/components/recipes/RecipeFilters";
 import RecipeGrid from "@/components/RecipeGrid";
-import RecipeSearch from "@/components/RecipeSearch";
+import RecipeSearch from "@/components/recipes/RecipeSearch";
 import EmptyState from "@/components/states/EmptyState";
 import type { Recipe } from "@/types/Recipe";
 import { filterRecipes, getFilterOptions } from "@/utils/filterRecipes";

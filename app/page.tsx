@@ -1,5 +1,5 @@
 import { getAllRecipes } from "@/lib/api";
-import RecipeExplorer from "@/components/RecipeExplorer";
+import RecipeExplorer from "@/components/recipes/RecipeExplorer";
 
 export default async function Home() {
   const recipes = await getAllRecipes();
