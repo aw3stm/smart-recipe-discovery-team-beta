@@ -10,7 +10,7 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
       <div className="overflow-hidden rounded-xl bg-white shadow-sm">
         <div className="relative aspect-7/5 w-full overflow-hidden">
           <div className="absolute top-3 left-0 z-1">
-            <Badge variant="category" label={recipe.category} />
+            <Badge variant="category" label={recipe.category} layout="card" />
           </div>
 
           <FavoriteButton className="absolute top-3 right-3 z-1" />
@@ -41,13 +41,20 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
             variant="meta"
             icon="clock"
             label={`${recipe.prepTime + recipe.cookTime} min`}
+            layout="card"
           />
           <Badge
             variant="meta"
             icon="users"
             label={`${recipe.servings} servings`}
+            layout="card"
           />
-          <Badge variant="meta" icon="chef-hat" label={recipe.difficulty} />
+          <Badge
+            variant="meta"
+            icon="chef-hat"
+            label={recipe.difficulty}
+            layout="card"
+          />
         </div>
       </div>
     </article>
