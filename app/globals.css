@@ -1,14 +1,121 @@
 @import "tailwindcss";
 
-@theme {
+/* ---------- Fonts (from next/font) ---------- */
+@theme inline {
+  --font-body: var(--font-inter), system-ui, sans-serif;
+  --font-logo: var(--font-montserrat), system-ui, sans-serif;
+}
+
+@theme static {
+  /* ---------- Colors ---------- */
   --color-primary: #de1a86;
   --color-primary-dark: #b0156a;
   --color-secondary: #fce8f3;
   --color-background: #f0f0f0;
   --color-foreground: #ffffff;
   --color-text: #000000;
+  --color-border: #d9d9d9;
+
+  /* Feedback (not in Figma yet – confirm with designer) */
+  --color-error: #c0392b;
+  --color-error-bg: #fdecea;
+  --color-error-text: #8e1b10;
+  --color-success: #2e7d32;
+  --color-success-bg: #d4edda;
+  --color-success-text: #1b5e20;
+
+  /* ---------- Typography ---------- */
+
+  /* Desktop */
+
+  --text-h1: 2rem; /* 32px */
+  --text-h1--line-height: 2.5rem; /* 40px */
+  --text-h2: 1.5rem; /* 24px */
+  --text-h2--line-height: 2rem; /* 32px */
+  --text-h3: 1.25rem; /* 20px */
+  --text-h3--line-height: 1.75rem; /* 28px */
+
+  /* Mobil */
+  --text-h1-mobile: 1.75rem; /* 28px */
+  --text-h1-mobile--line-height: 2.25rem; /* 36px */
+  --text-h2-mobile: 1.375rem; /* 22px */
+  --text-h2-mobile--line-height: 1.875rem; /* 30px */
+  --text-h3-mobile: 1.125rem; /* 18px */
+  --text-h3-mobile--line-height: 1.625rem; /* 26px */
+
+  /* Same on all screens */
+  --text-h4: 1rem; /* 16px – even buttons */
+  --text-h4--line-height: 1.5rem; /* 24px */
+  --text-body: 1rem; /* 16px */
+  --text-body--line-height: 1.5rem; /* 24px */
+  --text-small: 0.875rem; /* 14px */
+  --text-small--line-height: 1.25rem; /* 20px */
+
+  /* ---------- Spacing ---------- */
+  --spacing-xs: 0.25rem; /* 4px  – badge pills */
+  --spacing-sm: 0.5rem; /* 8px  – buttons, inputs */
+  --spacing-md: 1rem; /* 16px – buttons, inputs */
+  --spacing-lg: 1.5rem; /* 24px – cards */
+  --spacing-xl: 2rem; /* 32px – cards */
+  --spacing-2xl: 3rem; /* 48px – layout, sections */
+
+  /* ---------- Shape ---------- */
+  --radius-card: 8px;
 }
 
+/* ---------- Base styles ---------- */
+@layer base {
+  body {
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    color: var(--color-text);
+    background: var(--color-background);
+  }
+
+  /* Mobile first */
+  h1 {
+    font-size: var(--text-h1-mobile);
+    line-height: var(--text-h1-mobile--line-height);
+    font-weight: 700;
+  }
+
+  h2 {
+    font-size: var(--text-h2-mobile);
+    line-height: var(--text-h2-mobile--line-height);
+    font-weight: 600;
+  }
+
+  h3 {
+    font-size: var(--text-h3-mobile);
+    line-height: var(--text-h3-mobile--line-height);
+    font-weight: 600;
+  }
+
+  h4 {
+    font-size: var(--text-h4);
+    line-height: var(--text-h4--line-height);
+    font-weight: 600;
+  }
+
+  /* Desktop från 768px */
+  @media (width >= 48rem) {
+    h1 {
+      font-size: var(--text-h1);
+      line-height: var(--text-h1--line-height);
+    }
+    h2 {
+      font-size: var(--text-h2);
+      line-height: var(--text-h2--line-height);
+    }
+    h3 {
+      font-size: var(--text-h3);
+      line-height: var(--text-h3--line-height);
+    }
+  }
+}
+
+/* ---------- Components ---------- */
 @layer components {
   .underline-grow {
     background-image: linear-gradient(
