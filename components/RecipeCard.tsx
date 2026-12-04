@@ -1,6 +1,6 @@
 import type { Recipe } from "@/types/Recipe";
 import Image from "next/image";
-import FavoriteButton from "@/components/icons/FavoriteButton";
+import FavoriteButton from "@/components/recipes/FavoriteButton";
 import Link from "next/link";
 
 function RecipeCard({ recipe }: { recipe: Recipe }) {
@@ -13,6 +13,7 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
           </span>
           <FavoriteButton
             recipeId={recipe.id}
+            recipeTitle={recipe.title}
             className="absolute top-3 right-3 z-1"
           />
           <Image

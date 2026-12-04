@@ -1,13 +1,19 @@
 const STORAGE_KEY = "flavorcraft-favorites";
 
-export function getFavorites(): string[] {
+export function getFavorites(): string[] | null {
+  let stored: string | null;
+
   try {
-    const stored = localStorage.getItem(STORAGE_KEY);
+    stored = localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
 
-    if (!stored) {
-      return [];
-    }
+  if (!stored) {
+    return [];
+  }
 
+  try {
     const parsed: unknown = JSON.parse(stored);
 
     if (!Array.isArray(parsed)) {

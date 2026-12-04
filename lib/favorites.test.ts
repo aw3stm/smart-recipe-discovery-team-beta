@@ -50,12 +50,12 @@ describe("favorites storage", () => {
     expect(getFavorites()).toEqual(["recipe-1"]);
   });
 
-  it("handles unavailable storage when reading", () => {
+  it("returns null when storage cannot be read", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("Storage unavailable");
     });
 
-    expect(getFavorites()).toEqual([]);
+    expect(getFavorites()).toBeNull();
   });
 
   it("handles unavailable storage when writing", () => {
