@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import ConsentProvider from "@/components/consent/ConsentProvider";
+import { Inter, Montserrat } from "next/font/google";
 import "./globals.css";
 import SkipLink from "@/components/layout/SkipLink";
 import SiteHeader from "@/components/layout/SiteHeader";
@@ -11,9 +12,25 @@ export const metadata: Metadata = {
   description: "Discover, explore and save your favourite recipes.",
 };
 
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const montserrat = Montserrat({
+  subsets: ["latin"],
+  weight: ["600"],
+  variable: "--font-montserrat",
+  display: "swap",
+});
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html
+      lang="en"
+      className={`${inter.variable} ${montserrat.variable} h-full antialiased`}
+    >
       <body className="flex min-h-full flex-col">
         <ConsentProvider>
           <SkipLink />
