@@ -3,6 +3,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import SiteHeader from "./SiteHeader";
+import { AuthProvider } from "@/context/AuthContext";
 
 const pathname = vi.hoisted(() => ({ current: "/" }));
 
@@ -16,7 +17,7 @@ describe("SiteHeader", () => {
   });
 
   it("renders a banner landmark with a logo linking home", () => {
-    render(<SiteHeader />);
+    render(<SiteHeader />, { wrapper: AuthProvider });
     const header = screen.getByRole("banner");
     expect(
       within(header).getByRole("link", { name: "FlavorCraft" }),
@@ -24,7 +25,7 @@ describe("SiteHeader", () => {
   });
 
   it("renders a main navigation with Home and Favourites links", () => {
-    render(<SiteHeader />);
+    render(<SiteHeader />, { wrapper: AuthProvider });
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(within(nav).getByRole("link", { name: "Home" })).toHaveAttribute(
       "href",
@@ -37,7 +38,7 @@ describe("SiteHeader", () => {
 
   it("marks the current page link with aria-current", () => {
     pathname.current = "/favourites";
-    render(<SiteHeader />);
+    render(<SiteHeader />, { wrapper: AuthProvider });
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(
       within(nav).getByRole("link", { name: "Favourites" }),
