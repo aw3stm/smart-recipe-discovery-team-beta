@@ -1,7 +1,17 @@
 import type { RegisterUserData } from "@/types/RegisterUserData";
 import type { LoginUserData } from "@/types/LoginUserData";
+import type { LoginResponse } from "@/types/LoginResponse";
 
 const BASE_API = "https://v2.api.noroff.dev/auth";
+
+export class AuthError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
 
 export async function registerUser(user: RegisterUserData) {
   const response = await fetch(`${BASE_API}/register`, {
@@ -25,7 +35,7 @@ export async function registerUser(user: RegisterUserData) {
   return data.data;
 }
 
-export async function loginUser(user: LoginUserData) {
+export async function loginUser(user: LoginUserData): Promise<LoginResponse> {
   const response = await fetch(`${BASE_API}/login`, {
     method: "POST",
     body: JSON.stringify(user),
@@ -39,8 +49,9 @@ export async function loginUser(user: LoginUserData) {
   });
 
   if (!response.ok) {
-    throw new Error(
+    throw new AuthError(
       data.errors?.[0]?.message ?? "Login failed. Please try again.",
+      response.status,
     );
   }
 
