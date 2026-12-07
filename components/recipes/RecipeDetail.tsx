@@ -5,6 +5,7 @@ import { buttonStyles } from "@/components/ui/Button";
 import ClockIcon from "@/components/icons/ClockIcon";
 import UsersIcon from "@/components/icons/UsersIcon";
 import Badge from "@/components/ui/Badge";
+import FavoriteButton from "@/components/recipes/FavoriteButton";
 
 interface RecipeDetailProps {
   recipe: Recipe;
@@ -31,8 +32,13 @@ export default function RecipeDetail({ recipe }: RecipeDetailProps) {
             <div className="absolute top-4 left-0">
               <Badge variant="category" label={recipe.category} />
             </div>
-          </div>
 
+            <FavoriteButton
+              recipeId={recipe.id}
+              recipeTitle={recipe.title}
+              className="absolute top-4 right-4 z-1"
+            />
+          </div>
           <div className="space-y-4">
             <h1 className="text-2xl leading-tight font-bold md:text-3xl">
               {recipe.title}

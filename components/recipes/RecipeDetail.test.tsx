@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { Recipe } from "@/types/Recipe";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { getFavorites } from "@/lib/favorites";
 import RecipeDetail from "./RecipeDetail";
 
 const mockRecipe: Recipe = {
@@ -44,6 +45,10 @@ const mockRecipe: Recipe = {
 };
 
 describe("RecipeDetail", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
   it("renders the recipe title and image", () => {
     render(<RecipeDetail recipe={mockRecipe} />);
 
@@ -143,5 +148,53 @@ describe("RecipeDetail", () => {
     expect(
       screen.getByRole("link", { name: "Back to recipes" }),
     ).toHaveAttribute("href", "/");
+  });
+
+  it("renders an accessible favourite button", () => {
+    render(<RecipeDetail recipe={mockRecipe} />);
+
+    expect(
+      screen.getByRole("button", {
+        name: `Favorite ${mockRecipe.title}`,
+      }),
+    ).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("saves and removes a favourite from the detail page", () => {
+    render(<RecipeDetail recipe={mockRecipe} />);
+
+    const button = screen.getByRole("button", {
+      name: `Favorite ${mockRecipe.title}`,
+    });
+
+    fireEvent.click(button);
+
+    expect(button).toHaveAttribute("aria-pressed", "true");
+    expect(getFavorites()).toContain(mockRecipe.id);
+
+    fireEvent.click(button);
+
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    expect(getFavorites()).toEqual([]);
+  });
+
+  it("restores the favourite state after remounting", () => {
+    const { unmount } = render(<RecipeDetail recipe={mockRecipe} />);
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: `Favorite ${mockRecipe.title}`,
+      }),
+    );
+
+    unmount();
+
+    render(<RecipeDetail recipe={mockRecipe} />);
+
+    expect(
+      screen.getByRole("button", {
+        name: `Favorite ${mockRecipe.title}`,
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
   });
 });
