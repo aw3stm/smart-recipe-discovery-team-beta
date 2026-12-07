@@ -7,15 +7,14 @@ export async function POST(request: Request) {
       throw new AuthError("Invalid JSON request.", 400);
     });
 
-    const isValidUser =
-      typeof user === "object" &&
-      user !== null &&
-      "email" in user &&
-      "password" in user &&
-      typeof user.email === "string" &&
-      typeof user.password === "string";
-
-    if (!isValidUser) {
+    if (
+      typeof user !== "object" ||
+      user === null ||
+      !("email" in user) ||
+      !("password" in user) ||
+      typeof user.email !== "string" ||
+      typeof user.password !== "string"
+    ) {
       return NextResponse.json(
         { message: "Invalid login data." },
         { status: 400 },
