@@ -11,7 +11,7 @@ export default function NotFound() {
   return (
     <section
       aria-labelledby="not-found-heading"
-      className="mx-auto my-12 flex max-w-xl flex-col items-center gap-4 rounded-lg bg-foreground px-6 py-12 text-center shadow-md"
+      className="mx-auto my-12 flex w-full max-w-[36rem] flex-col items-center gap-4 rounded-lg bg-foreground px-6 py-12 text-center shadow-md"
     >
       <span className="flex size-16 items-center justify-center rounded-full bg-secondary text-primary">
         <ChefHatIcon className="size-8" />

@@ -40,4 +40,13 @@ describe("Not-found page", () => {
       screen.getByRole("link", { name: "Back to recipes" }),
     ).toHaveAttribute("href", "/");
   });
+
+  // Our theme defines --spacing-xs..2xl, so Tailwind v4 resolves max-w-xl
+  // to 2rem and squeezes the card into a one-word-wide strip.
+  it("does not use a max-width that collides with the spacing tokens", () => {
+    render(<NotFound />);
+
+    const card = screen.getByRole("region", { name: "Page not found" });
+    expect(card.className).not.toMatch(/\bmax-w-(xs|sm|md|lg|xl|2xl)\b/);
+  });
 });
