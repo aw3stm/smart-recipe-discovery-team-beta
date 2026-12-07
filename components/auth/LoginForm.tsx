@@ -8,9 +8,11 @@ import type { ChangeEvent, SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import Alert from "@/components/ui/Alert";
+import { useAuth } from "@/context/AuthContext";
 
 function LoginForm() {
   const router = useRouter();
+  const { login } = useAuth();
 
   const [formData, setFormData] = useState<LoginUserData>({
     email: "",
@@ -81,6 +83,8 @@ function LoginForm() {
       if (!response.ok) {
         throw new Error(data.message ?? "Login failed. Please try again.");
       }
+
+      login(data);
 
       setApiSuccess("Login successful.\nRedirecting to home...");
 
