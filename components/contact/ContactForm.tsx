@@ -150,7 +150,8 @@ function ContactForm() {
         />
       )}
 
-      <Button type="submit" variant="primary" size="sm" className="mt-18 py-2">
+      {/* The design leaves about 80px above a 40px tall send button. */}
+      <Button type="submit" variant="primary" size="sm" className="mt-18 py-2!">
         Send message
       </Button>
     </form>
