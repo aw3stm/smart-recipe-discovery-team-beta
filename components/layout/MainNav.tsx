@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentType } from "react";
-import { useAuth } from "@/components/context/AuthContext";
+import { useAuth } from "@/context/AuthContext";
 import { BookIcon } from "@/components/icons/BookIcon";
 import { CloseIcon } from "@/components/icons/CloseIcon";
 import { EnvelopeIcon } from "@/components/icons/EnvelopeIcon";
@@ -12,8 +12,7 @@ import { InfoIcon } from "@/components/icons/InfoIcon";
 import { LoginIcon } from "@/components/icons/LoginIcon";
 import { LogoutIcon } from "@/components/icons/LogoutIcon";
 import { MenuIcon } from "@/components/icons/MenuIcon";
-import { RegisterIcon } from "../icons/RegisterIcon";
-import { buttonStyles } from "../ui/Button";
+import { RegisterIcon } from "@/components/icons/RegisterIcon";
 
 type NavItem = {
   href: string;
@@ -32,16 +31,25 @@ const NAV_ITEMS: NavItem[] = [
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2";
 
-// min-h-11 = 44px touch target
-const plainLink = `inline-flex min-h-11 font-semibold items-center gap-2 rounded-md px-3 font-medium hover:bg-background aria-[current=page]:bg-border ${focusRing}`;
+// Desktop: underline grows under the text on hover
+const ghostLink = `inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 font-semibold text-text ${focusRing}`;
 
-const primaryButton = `inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-5 text-h4 font-semibold text-white shadow-md hover:bg-primary-dark ${focusRing}`;
+// Mobile: bigger touch targets, primary colour on hover and for the current page
+const mobileLink = `flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-lg font-semibold text-text transition-colors hover:text-primary aria-[current=page]:bg-secondary aria-[current=page]:text-primary-dark ${focusRing}`;
+
+const primaryButton = `inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md bg-primary px-5 text-h4 font-semibold text-white shadow-md hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`;
+
+const iconButton = `inline-flex size-11 cursor-pointer items-center justify-center rounded-md transition-colors hover:text-primary ${focusRing}`;
 
 export default function MainNav() {
   const pathname = usePathname();
   const router = useRouter();
-  const { isLoggedIn, isReady, logout } = useAuth();
+  const { user, logout } = useAuth();
+  const isLoggedIn = user !== null;
+
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
 
   const hamburgerRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -52,10 +60,19 @@ export default function MainNav() {
   const current = (href: string) => (pathname === href ? "page" : undefined);
   const closeMenu = () => setIsMenuOpen(false);
 
-  function handleLogout() {
-    logout();
-    closeMenu();
-    router.push("/");
+  async function handleLogout() {
+    setLogoutError(null);
+    setIsLoggingOut(true);
+
+    try {
+      await logout();
+      closeMenu();
+      router.push("/");
+    } catch {
+      setLogoutError("Logout failed. Please try again.");
+    } finally {
+      setIsLoggingOut(false);
+    }
   }
 
   // Focus: into the menu when it opens, back to the hamburger when it closes
@@ -68,9 +85,11 @@ export default function MainNav() {
     }
   }, [isMenuOpen]);
 
-  // Escape closes; Tab stays inside the menu while it's open
+  // Escape closes, Tab stays inside the menu, page doesn't scroll behind it
   useEffect(() => {
     if (!isMenuOpen) return;
+
+    document.body.style.overflow = "hidden";
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
@@ -95,7 +114,10 @@ export default function MainNav() {
     }
 
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = "";
+    };
   }, [isMenuOpen]);
 
   return (
@@ -109,25 +131,29 @@ export default function MainNav() {
                 <Link
                   href={href}
                   aria-current={current(href)}
-                  className={plainLink}
+                  className={ghostLink}
                 >
                   <Icon />
-                  {label}
+                  <span className="underline-text">{label}</span>
                 </Link>
               </li>
             ))}
           </ul>
         </nav>
 
-        <div className="flex min-w-40 justify-end">
-          {isReady && (
-            <AuthActions
-              variant="desktop"
-              isLoggedIn={isLoggedIn}
-              current={current}
-              onLogout={handleLogout}
-              onNavigate={closeMenu}
-            />
+        <div className="flex min-w-40 flex-col items-end">
+          <AuthActions
+            variant="desktop"
+            isLoggedIn={isLoggedIn}
+            isLoggingOut={isLoggingOut}
+            current={current}
+            onLogout={handleLogout}
+            onNavigate={closeMenu}
+          />
+          {logoutError && (
+            <p role="alert" className="mt-1 text-small text-error">
+              {logoutError}
+            </p>
           )}
         </div>
       </div>
@@ -140,17 +166,17 @@ export default function MainNav() {
         aria-expanded={isMenuOpen}
         aria-controls="mobile-menu"
         onClick={() => setIsMenuOpen(true)}
-        className={`inline-flex size-11 items-center justify-center rounded-md lg:hidden ${focusRing}`}
+        className={`ml-auto lg:hidden ${iconButton} ${isMenuOpen ? "invisible" : ""}`}
       >
         <MenuIcon />
       </button>
 
-      {/* ---------- Menu panel ---------- */}
+      {/* ---------- Menu panel (slides in from the right, covers the header) ---------- */}
       <div hidden={!isMenuOpen} className="lg:hidden">
         <div
           aria-hidden="true"
           onClick={closeMenu}
-          className="fixed inset-0 z-40 bg-black/30"
+          className="fixed inset-0 z-40 bg-black/40"
         />
 
         <div
@@ -159,29 +185,29 @@ export default function MainNav() {
           role="dialog"
           aria-modal="true"
           aria-label="Menu"
-          className="absolute top-full right-0 z-50 w-64 max-w-[calc(100vw-2rem)] rounded-b-md bg-white p-4 shadow-xl"
+          className="fixed top-0 right-0 z-50 flex h-dvh w-80 max-w-[85vw] flex-col overflow-y-auto bg-white px-6 pt-3 pb-8 shadow-xl"
         >
-          <div className="flex justify-end">
+          <div className="flex min-h-16 items-center justify-end">
             <button
               ref={closeButtonRef}
               type="button"
               aria-label="Close menu"
               onClick={closeMenu}
-              className={`inline-flex size-11 items-center justify-center rounded-md ${focusRing}`}
+              className={iconButton}
             >
               <CloseIcon />
             </button>
           </div>
 
-          <nav aria-label="Mobile">
-            <ul className="flex flex-col gap-1">
+          <nav aria-label="Mobile" className="mt-4">
+            <ul className="flex flex-col gap-2">
               {visibleItems.map(({ href, label, Icon }) => (
                 <li key={href}>
                   <Link
                     href={href}
                     aria-current={current(href)}
                     onClick={closeMenu}
-                    className={`${plainLink} w-full`}
+                    className={mobileLink}
                   >
                     <Icon />
                     {label}
@@ -191,16 +217,20 @@ export default function MainNav() {
             </ul>
           </nav>
 
-          <hr className="my-3 border-primary" />
+          <hr className="my-6 border-0 border-t-2 border-primary" />
 
-          {isReady && (
-            <AuthActions
-              variant="mobile"
-              isLoggedIn={isLoggedIn}
-              current={current}
-              onLogout={handleLogout}
-              onNavigate={closeMenu}
-            />
+          <AuthActions
+            variant="mobile"
+            isLoggedIn={isLoggedIn}
+            isLoggingOut={isLoggingOut}
+            current={current}
+            onLogout={handleLogout}
+            onNavigate={closeMenu}
+          />
+          {logoutError && (
+            <p role="alert" className="mt-2 text-small text-error">
+              {logoutError}
+            </p>
           )}
         </div>
       </div>
@@ -211,14 +241,16 @@ export default function MainNav() {
 type AuthActionsProps = {
   variant: "desktop" | "mobile";
   isLoggedIn: boolean;
+  isLoggingOut: boolean;
   current: (href: string) => "page" | undefined;
-  onLogout: () => void;
+  onLogout: () => Promise<void>;
   onNavigate: () => void;
 };
 
 function AuthActions({
   variant,
   isLoggedIn,
+  isLoggingOut,
   current,
   onLogout,
   onNavigate,
@@ -229,28 +261,34 @@ function AuthActions({
     return (
       <button
         type="button"
-        onClick={onLogout}
-        className={isDesktop ? primaryButton : `${plainLink} w-full`}
+        onClick={() => void onLogout()}
+        disabled={isLoggingOut}
+        aria-busy={isLoggingOut}
+        className={isDesktop ? primaryButton : mobileLink}
       >
         <LogoutIcon />
-        Log out
+        {isLoggingOut ? "Logging out..." : "Log out"}
       </button>
     );
   }
 
   return (
     <ul
-      className={isDesktop ? "flex items-center gap-3" : "flex flex-col gap-1"}
+      className={isDesktop ? "flex items-center gap-3" : "flex flex-col gap-2"}
     >
       <li>
         <Link
           href="/register"
           aria-current={current("/register")}
           onClick={onNavigate}
-          className={isDesktop ? buttonStyles("ghost") : `${plainLink} w-full`}
+          className={isDesktop ? ghostLink : mobileLink}
         >
           <RegisterIcon />
-          Register
+          {isDesktop ? (
+            <span className="underline-text">Register</span>
+          ) : (
+            "Register"
+          )}
         </Link>
       </li>
       <li>
@@ -258,7 +296,7 @@ function AuthActions({
           href="/login"
           aria-current={current("/login")}
           onClick={onNavigate}
-          className={isDesktop ? primaryButton : `${plainLink} w-full`}
+          className={isDesktop ? primaryButton : mobileLink}
         >
           <LoginIcon />
           Log in

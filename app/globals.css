@@ -135,6 +135,35 @@
     background-size: 100% 2px;
   }
 
+  .underline-grow[aria-current="page"] {
+    background-size: 100% 2px;
+  }
+
+  .underline-text {
+    background-image: linear-gradient(
+      var(--color-primary),
+      var(--color-primary)
+    );
+    background-repeat: no-repeat;
+    background-position: left bottom;
+    background-size: 0% 2px;
+    padding-bottom: 2px;
+    transition: background-size 300ms ease-out;
+  }
+
+  /* Grow when the parent link is hovered, focused or is the current page */
+  :hover > .underline-text,
+  :focus-visible > .underline-text,
+  [aria-current="page"] > .underline-text {
+    background-size: 100% 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .underline-text {
+      transition: none;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .underline-grow {
       transition: none;
