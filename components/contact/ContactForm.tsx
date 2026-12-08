@@ -74,12 +74,12 @@ function ContactForm() {
     setIsSent(true);
   }
 
-  // The contact design has smaller labels and inputs than the shared Input;
-  // styled from here so the register form keeps its own look.
+  // The contact design keeps 16px text (body size) but tighter padding and
+  // semibold labels; styled from here so the register form keeps its own look.
   return (
     <form
       noValidate
-      className="flex flex-col gap-2 [&_input]:p-2 [&_input]:text-small [&_label]:text-small [&_label]:font-semibold"
+      className="flex flex-col gap-2 [&_input]:p-2 [&_label]:font-semibold"
       onSubmit={handleSubmit}
     >
       <Input
@@ -133,7 +133,7 @@ function ContactForm() {
           aria-describedby={
             errors.message ? "contact-message-error" : undefined
           }
-          className="rounded-[5px] bg-white p-2 text-small inset-shadow-[0_2px_4px_rgba(0,0,0,0.20)]"
+          className="rounded-[5px] bg-white p-2 inset-shadow-[0_2px_4px_rgba(0,0,0,0.20)]"
         />
 
         {errors.message && (
