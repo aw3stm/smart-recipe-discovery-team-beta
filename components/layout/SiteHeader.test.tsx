@@ -35,6 +35,15 @@ describe("SiteHeader", () => {
     ).toHaveAttribute("href", "/favorites");
   });
 
+  it("links to the Contact page from the main navigation", () => {
+    render(<SiteHeader />);
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(within(nav).getByRole("link", { name: "Contact" })).toHaveAttribute(
+      "href",
+      "/contact",
+    );
+  });
+
   it("marks the current page link with aria-current", () => {
     pathname.current = "/favorites";
     render(<SiteHeader />);
