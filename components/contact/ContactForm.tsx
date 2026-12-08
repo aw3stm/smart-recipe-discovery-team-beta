@@ -148,7 +148,7 @@ function ContactForm() {
         />
       )}
 
-      <Button type="submit" variant="primary" size="sm" className="mt-18 py-2">
+      <Button type="submit" variant="primary" size="sm" className="mt-18 py-2!">
         Send message
       </Button>
     </form>
