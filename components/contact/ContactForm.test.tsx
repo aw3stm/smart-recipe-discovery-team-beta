@@ -50,4 +50,79 @@ describe("Contact form", () => {
       screen.getByRole("button", { name: "Send message" }),
     ).toHaveAttribute("type", "submit");
   });
+
+  it("tells the visitor which fields are required when sent empty", () => {
+    render(<ContactForm />);
+
+    submit();
+
+    expect(screen.getByLabelText("Full Name")).toHaveAccessibleDescription(
+      "Please enter your name",
+    );
+    expect(screen.getByLabelText("Email")).toHaveAccessibleDescription(
+      "Please enter your email",
+    );
+    expect(screen.getByLabelText("Subject")).toHaveAccessibleDescription(
+      "Please enter a subject",
+    );
+    expect(screen.getByLabelText("Your message")).toHaveAccessibleDescription(
+      "Please write a message",
+    );
+    expect(screen.getByLabelText("Your message")).toBeInvalid();
+  });
+
+  it("asks for a valid email address", () => {
+    render(<ContactForm />);
+
+    type("Email", "kari@example");
+    submit();
+
+    expect(screen.getByLabelText("Email")).toHaveAccessibleDescription(
+      "Please enter a valid email address",
+    );
+  });
+
+  it("clears a field's error as soon as the visitor fixes it", () => {
+    render(<ContactForm />);
+    submit();
+
+    type("Full Name", "Kari");
+
+    expect(screen.getByLabelText("Full Name")).toBeValid();
+    expect(
+      screen.queryByText("Please enter your name"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Please enter your email")).toBeInTheDocument();
+  });
+
+  it("shows no errors when every field is filled in correctly", () => {
+    render(<ContactForm />);
+
+    type("Full Name", "Kari");
+    type("Email", "kari@example.com");
+    type("Subject", "Feedback");
+    type("Your message", "Love the recipes!");
+    submit();
+
+    for (const label of ["Full Name", "Email", "Subject", "Your message"]) {
+      expect(screen.getByLabelText(label)).toBeValid();
+    }
+  });
+
+  it("does not accept whitespace as an answer", () => {
+    render(<ContactForm />);
+
+    type("Full Name", "   ");
+    submit();
+
+    expect(screen.getByText("Please enter your name")).toBeInTheDocument();
+  });
 });
+
+function type(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+function submit() {
+  fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+}
