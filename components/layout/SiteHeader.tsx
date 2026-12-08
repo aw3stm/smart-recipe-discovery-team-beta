@@ -1,5 +1,6 @@
 import Link from "next/link";
 import MainNav from "@/components/layout/MainNav";
+import AuthNav from "@/components/auth/AuthNav";
 
 export default function SiteHeader() {
   return (
@@ -12,6 +13,7 @@ export default function SiteHeader() {
           FlavorCraft Labs
         </Link>
         <MainNav />
+        <AuthNav />
       </div>
     </header>
   );
