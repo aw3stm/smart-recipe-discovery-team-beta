@@ -98,15 +98,42 @@ describe("Contact form", () => {
   it("shows no errors when every field is filled in correctly", () => {
     render(<ContactForm />);
 
-    type("Full Name", "Kari");
-    type("Email", "kari@example.com");
-    type("Subject", "Feedback");
-    type("Your message", "Love the recipes!");
+    fillInEveryField();
     submit();
 
+    expect(screen.queryByText(/^Please /)).not.toBeInTheDocument();
+  });
+
+  it("thanks the visitor and clears the form after a valid send", () => {
+    render(<ContactForm />);
+
+    fillInEveryField();
+    submit();
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Thanks for your message! We'll get back to you soon.",
+    );
     for (const label of ["Full Name", "Email", "Subject", "Your message"]) {
-      expect(screen.getByLabelText(label)).toBeValid();
+      expect(screen.getByLabelText(label)).toHaveValue("");
     }
+  });
+
+  it("shows no thank-you when the form has errors", () => {
+    render(<ContactForm />);
+
+    submit();
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("hides the thank-you once the visitor starts a new message", () => {
+    render(<ContactForm />);
+    fillInEveryField();
+    submit();
+
+    type("Full Name", "Ola");
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("does not accept whitespace as an answer", () => {
@@ -121,6 +148,13 @@ describe("Contact form", () => {
 
 function type(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+function fillInEveryField() {
+  type("Full Name", "Kari");
+  type("Email", "kari@example.com");
+  type("Subject", "Feedback");
+  type("Your message", "Love the recipes!");
 }
 
 function submit() {

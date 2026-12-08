@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { ChangeEvent, SubmitEvent } from "react";
+import Alert from "@/components/ui/Alert";
 import Input from "@/components/ui/form/Input";
 import { Button } from "@/components/ui/Button";
 
@@ -41,6 +42,7 @@ function validate(formData: ContactFormData): ContactFormData {
 function ContactForm() {
   const [formData, setFormData] = useState<ContactFormData>(emptyForm);
   const [errors, setErrors] = useState<ContactFormData>(emptyForm);
+  const [isSent, setIsSent] = useState(false);
 
   function handleChange(
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
@@ -56,11 +58,20 @@ function ContactForm() {
       ...prev,
       [name]: "",
     }));
+
+    setIsSent(false);
   }
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    setErrors(validate(formData));
+
+    const newErrors = validate(formData);
+    setErrors(newErrors);
+
+    if (Object.values(newErrors).some((error) => error !== "")) return;
+
+    setFormData(emptyForm);
+    setIsSent(true);
   }
 
   return (
@@ -125,6 +136,13 @@ function ContactForm() {
           </p>
         )}
       </div>
+
+      {isSent && (
+        <Alert
+          variant="success"
+          message="Thanks for your message! We'll get back to you soon."
+        />
+      )}
 
       <Button type="submit" variant="primary" size="md" className="mt-4">
         Send message
