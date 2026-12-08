@@ -29,8 +29,8 @@ export default function RecipeDetail({ recipe }: RecipeDetailProps) {
               className="object-cover"
             />
 
-            <div className="absolute top-4 left-0">
-              <Badge variant="category" label={recipe.category} />
+            <div className="absolute top-4 left-0 z-1">
+              <Badge variant="category" label={recipe.category} layout="card" />
             </div>
 
             <FavoriteButton

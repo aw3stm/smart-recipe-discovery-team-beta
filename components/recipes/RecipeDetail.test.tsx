@@ -79,10 +79,25 @@ describe("RecipeDetail", () => {
     expect(screen.getByText("4")).toBeInTheDocument();
   });
 
-  it("renders the recipe category", () => {
+  it("renders the recipe category with shared card badge styling", () => {
     render(<RecipeDetail recipe={mockRecipe} />);
 
-    expect(screen.getByText(mockRecipe.category)).toBeInTheDocument();
+    const badge = screen.getByText(mockRecipe.category);
+
+    expect(badge).toBeInTheDocument();
+    expect(badge).toHaveClass(
+      "py-2",
+      "rounded-r-full",
+      "bg-primary",
+      "text-foreground",
+    );
+    expect(badge).not.toHaveClass("p-1");
+    expect(badge.parentElement).toHaveClass(
+      "absolute",
+      "top-4",
+      "left-0",
+      "z-1",
+    );
   });
 
   it("renders all recipe tags", () => {
