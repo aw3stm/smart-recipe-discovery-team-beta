@@ -35,6 +35,13 @@ describe("Contact page", () => {
     expect(screen.getByText(/we're here to listen/i)).toBeInTheDocument();
   });
 
+  it("starts 'At FlavorCraft Labs' on a new line, as in the design", () => {
+    render(<ContactPage />);
+
+    const intro = screen.getByText(/At FlavorCraft Labs/);
+    expect(intro.innerHTML).toMatch(/hear from you!\s*<br>\s*At FlavorCraft/);
+  });
+
   it("lists the ways the team can help, as in the design", () => {
     render(<ContactPage />);
 
