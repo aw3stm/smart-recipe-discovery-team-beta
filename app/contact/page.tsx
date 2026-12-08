@@ -20,7 +20,7 @@ export default function ContactPage() {
         Back to recipes
       </Link>
 
-      <section aria-labelledby="contact-heading" className="mt-sm max-w-3xl">
+      <section aria-labelledby="contact-heading" className="mt-sm">
         <h1 id="contact-heading">Let&apos;s talk!</h1>
 
         <p className="mt-sm">
