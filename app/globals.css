@@ -2,6 +2,7 @@
 
 /* ---------- Fonts (from next/font) ---------- */
 @theme inline {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-body: var(--font-inter), system-ui, sans-serif;
   --font-logo: var(--font-montserrat), system-ui, sans-serif;
 }
