@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 const links = [
   { href: "/", label: "Home" },
-  { href: "/favourites", label: "Favourites" },
+  { href: "/favorites", label: "Favourites" },
 ];
 
 export default function MainNav() {
