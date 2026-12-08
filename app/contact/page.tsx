@@ -37,8 +37,10 @@ export default function ContactPage() {
         </p>
       </section>
 
-      <div className="mt-lg flex flex-col gap-xl md:mt-xl md:flex-row md:items-center md:justify-center">
-        <SupportTopics />
+      <div className="mt-lg flex flex-col gap-xl md:mt-xl md:flex-row md:items-start md:justify-center">
+        <div className="md:mt-19.5">
+          <SupportTopics />
+        </div>
 
         <div className="w-full max-w-94 rounded-lg bg-foreground px-md py-lg shadow-md">
           <section aria-labelledby="contact-form-heading">
