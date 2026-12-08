@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonStyles } from "@/components/ui/Button";
 import ChevronLeftIcon from "@/components/icons/ChevronLeftIcon";
+import FormContainer from "@/components/ui/form/FormContainer";
+import ContactForm from "@/components/contact/ContactForm";
+import SupportTopics from "@/components/contact/SupportTopics";
 
 export const metadata: Metadata = {
   title: "Contact | FlavorCraft",
@@ -32,6 +35,19 @@ export default function ContactPage() {
           Together, we can create a better cooking experience.
         </p>
       </section>
+
+      <div className="mt-2xl flex flex-col gap-xl md:flex-row md:items-center md:justify-center">
+        <SupportTopics />
+
+        <FormContainer>
+          <section aria-labelledby="contact-form-heading">
+            <h2 id="contact-form-heading" className="mb-md">
+              Send us a message
+            </h2>
+            <ContactForm />
+          </section>
+        </FormContainer>
+      </div>
     </>
   );
 }

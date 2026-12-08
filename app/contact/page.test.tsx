@@ -35,6 +35,28 @@ describe("Contact page", () => {
     expect(screen.getByText(/we're here to listen/i)).toBeInTheDocument();
   });
 
+  it("lists the ways the team can help, as in the design", () => {
+    render(<ContactPage />);
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: "General support" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("heading", {
+        level: 2,
+        name: "Feedback & suggestions",
+      }),
+    ).toHaveLength(2);
+  });
+
+  it("shows the contact form under its own heading", () => {
+    render(<ContactPage />);
+
+    expect(
+      screen.getByRole("region", { name: "Send us a message" }),
+    ).toContainElement(screen.getByRole("button", { name: "Send message" }));
+  });
+
   it("has a unique page title and meta description", () => {
     expect(metadata.title).toBe("Contact | FlavorCraft");
     expect(metadata.description).toMatch(/feedback/i);
