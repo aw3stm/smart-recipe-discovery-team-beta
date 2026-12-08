@@ -5,13 +5,42 @@ import type { ChangeEvent, SubmitEvent } from "react";
 import Input from "@/components/ui/form/Input";
 import { Button } from "@/components/ui/Button";
 
+const emptyForm = {
+  name: "",
+  email: "",
+  subject: "",
+  message: "",
+};
+
+type ContactFormData = typeof emptyForm;
+
+function validate(formData: ContactFormData): ContactFormData {
+  const errors = { ...emptyForm };
+
+  if (formData.name.trim() === "") {
+    errors.name = "Please enter your name";
+  }
+
+  if (formData.email.trim() === "") {
+    errors.email = "Please enter your email";
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+    errors.email = "Please enter a valid email address";
+  }
+
+  if (formData.subject.trim() === "") {
+    errors.subject = "Please enter a subject";
+  }
+
+  if (formData.message.trim() === "") {
+    errors.message = "Please write a message";
+  }
+
+  return errors;
+}
+
 function ContactForm() {
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    subject: "",
-    message: "",
-  });
+  const [formData, setFormData] = useState<ContactFormData>(emptyForm);
+  const [errors, setErrors] = useState<ContactFormData>(emptyForm);
 
   function handleChange(
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
@@ -22,10 +51,16 @@ function ContactForm() {
       ...prev,
       [name]: value,
     }));
+
+    setErrors((prev) => ({
+      ...prev,
+      [name]: "",
+    }));
   }
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    setErrors(validate(formData));
   }
 
   return (
@@ -40,6 +75,7 @@ function ContactForm() {
         autoComplete="name"
         value={formData.name}
         onChange={handleChange}
+        error={errors.name}
       />
 
       <Input
@@ -52,6 +88,7 @@ function ContactForm() {
         autoComplete="email"
         value={formData.email}
         onChange={handleChange}
+        error={errors.email}
       />
 
       <Input
@@ -62,6 +99,7 @@ function ContactForm() {
         required
         value={formData.subject}
         onChange={handleChange}
+        error={errors.subject}
       />
 
       <div className="flex flex-col gap-2">
@@ -74,8 +112,18 @@ function ContactForm() {
           rows={3}
           value={formData.message}
           onChange={handleChange}
+          aria-invalid={!!errors.message}
+          aria-describedby={
+            errors.message ? "contact-message-error" : undefined
+          }
           className="rounded-[5px] bg-white p-2 inset-shadow-[0_2px_4px_rgba(0,0,0,0.20)] md:p-4"
         />
+
+        {errors.message && (
+          <p id="contact-message-error" className="text-sm text-red-600">
+            {errors.message}
+          </p>
+        )}
       </div>
 
       <Button type="submit" variant="primary" size="md" className="mt-4">
