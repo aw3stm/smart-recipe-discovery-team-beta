@@ -46,7 +46,62 @@ const mockRecipe: Recipe = {
 describe("RecipeCard", () => {
   it("displays the recipe title", () => {
     render(<RecipeCard recipe={mockRecipe} />);
-    expect(screen.getByText(mockRecipe.title)).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: mockRecipe.title }),
+    ).toHaveClass("text-2xl", "leading-8", "font-semibold");
+  });
+
+  it("fills the available card height with a flex column and non-shrinking image", () => {
+    render(<RecipeCard recipe={mockRecipe} />);
+
+    const article = screen.getByRole("article");
+    expect(article).toHaveClass("h-full");
+    expect(article.firstElementChild).toHaveClass("flex", "h-full", "flex-col");
+    expect(screen.getByRole("img").parentElement).toHaveClass("shrink-0");
+  });
+
+  it("uses a padded text column that fills remaining card space", () => {
+    render(<RecipeCard recipe={mockRecipe} />);
+
+    const textContainer = screen.getByRole("heading", {
+      level: 2,
+    }).parentElement;
+    expect(textContainer).toHaveClass(
+      "flex",
+      "flex-1",
+      "flex-col",
+      "gap-4",
+      "p-lg",
+    );
+    expect(textContainer).not.toHaveClass("m-3");
+    expect(screen.getByText(mockRecipe.description).parentElement).toBe(
+      textContainer,
+    );
+  });
+
+  it("keeps wrapping metadata at the bottom inside the text column", () => {
+    render(<RecipeCard recipe={mockRecipe} />);
+
+    const textContainer = screen.getByRole("heading", {
+      level: 2,
+    }).parentElement;
+    const metadata = screen.getByText("30 min").parentElement;
+    expect(metadata?.parentElement).toBe(textContainer);
+    expect(textContainer?.lastElementChild).toBe(metadata);
+    expect(metadata).toHaveClass(
+      "mt-auto",
+      "flex",
+      "flex-wrap",
+      "gap-2",
+      "pt-xl",
+    );
+    for (const obsoleteClass of ["mb-2", "gap-1.5", "pt-3", "sm:gap-3"]) {
+      expect(metadata).not.toHaveClass(obsoleteClass);
+    }
+    expect(screen.getByText("2 servings").parentElement).toBe(metadata);
+    expect(screen.getByText(mockRecipe.difficulty).parentElement).toBe(
+      metadata,
+    );
   });
 
   it("displays the recipe description", () => {
