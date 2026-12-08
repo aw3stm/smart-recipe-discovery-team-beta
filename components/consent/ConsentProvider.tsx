@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 
 const CONSENT_STORAGE_KEY = "flavorcraft-consent";
 const CONSENT_EVENT = "consent-changed";
+const CONSENT_REVOCATION_KEY = "flavorcraft-consent-revoked";
+const CONSENT_CHANNEL = "flavorcraft-consent-channel";
 
 type ConsentStatus = "pending" | "accepted" | "rejected" | "custom";
 
@@ -51,12 +53,47 @@ const DEFAULT_CONSENT: ConsentData = {
 
 let storageFailed = false;
 
+// Check whether a previous storage failure revoked consent.
+function hasRevocationCookie(): boolean {
+  return document.cookie
+    .split(";")
+    .some((cookie) => cookie.trim() === `${CONSENT_REVOCATION_KEY}=1`);
+}
+
+// Notify other tabs even when localStorage writes fail.
+function broadcastConsentChange() {
+  if (typeof BroadcastChannel === "undefined") return;
+
+  try {
+    const channel = new BroadcastChannel(CONSENT_CHANNEL);
+
+    try {
+      channel.postMessage({ storageFailed });
+    } finally {
+      channel.close();
+    }
+  } catch {
+    // BroadcastChannel may be unavailable in restricted browsers.
+  }
+}
+
 function saveConsent(data: ConsentData): boolean {
   try {
     localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(data));
-    storageFailed = false;
+
+    // Clear the revocation marker after successfully saving consent.
+    document.cookie = `${CONSENT_REVOCATION_KEY}=; Max-Age=0; Path=/; SameSite=Lax`;
+
+    storageFailed = hasRevocationCookie();
   } catch {
     storageFailed = true;
+
+    // Prevent stale consent from being restored after a page refresh.
+    try {
+      document.cookie = `${CONSENT_REVOCATION_KEY}=1; Path=/; SameSite=Lax; Max-Age=31536000`;
+    } catch {
+      // Cookies may also be unavailable.
+    }
 
     try {
       localStorage.removeItem(CONSENT_STORAGE_KEY);
@@ -65,23 +102,33 @@ function saveConsent(data: ConsentData): boolean {
     }
   }
 
+  // Notify components in the current tab.
   window.dispatchEvent(new Event(CONSENT_EVENT));
+
+  // Notify components in other open tabs.
+  broadcastConsentChange();
 
   return !storageFailed;
 }
 
 function getConsent(): string {
+  // Fail closed: analytics must remain disabled after a storage error.
   if (storageFailed) {
     return "storage-error";
   }
 
   try {
+    if (hasRevocationCookie()) {
+      return "storage-error";
+    }
+
     return localStorage.getItem(CONSENT_STORAGE_KEY) ?? "";
   } catch {
     return "storage-error";
   }
 }
 
+// Default to no analytics consent during server-side rendering.
 function getServerConsent(): string {
   return "";
 }
@@ -117,12 +164,37 @@ function parseConsent(storedConsent: string): ConsentData {
 }
 
 function subscribe(callback: () => void) {
+  let channel: BroadcastChannel | null = null;
+
+  // Synchronize consent changes across open tabs.
+  if (typeof BroadcastChannel !== "undefined") {
+    try {
+      channel = new BroadcastChannel(CONSENT_CHANNEL);
+
+      channel.onmessage = (event) => {
+        if (typeof event.data?.storageFailed !== "boolean") return;
+
+        storageFailed = event.data.storageFailed;
+        callback();
+      };
+    } catch {
+      // Fall back to storage and visibility events.
+    }
+  }
+
   window.addEventListener(CONSENT_EVENT, callback);
   window.addEventListener("storage", callback);
+  window.addEventListener("focus", callback);
+  document.addEventListener("visibilitychange", callback);
 
+  // Remove listeners and close the channel when unsubscribing.
   return () => {
     window.removeEventListener(CONSENT_EVENT, callback);
     window.removeEventListener("storage", callback);
+    window.removeEventListener("focus", callback);
+    document.removeEventListener("visibilitychange", callback);
+
+    channel?.close();
   };
 }
 
@@ -135,15 +207,9 @@ export default function ConsentProvider({ children }: { children: ReactNode }) {
 
   const { consent, preferences } = parseConsent(storedConsent);
 
+  // ClarityAnalytics handles the analytics lifecycle.
   function updateConsent(data: ConsentData): boolean {
-    const hadAnalyticsConsent = preferences.analytics;
-    const saved = saveConsent(data);
-
-    if (hadAnalyticsConsent && !data.preferences.analytics && saved) {
-      window.location.reload();
-    }
-
-    return saved;
+    return saveConsent(data);
   }
 
   function acceptConsent() {
@@ -184,7 +250,10 @@ export default function ConsentProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-      <ClarityAnalytics hasConsent={preferences.analytics} />
+      <ClarityAnalytics
+        hasConsent={preferences.analytics}
+        storageError={storedConsent === "storage-error"}
+      />
     </ConsentContext.Provider>
   );
 }

@@ -65,11 +65,17 @@ export default function CookiePreferences({ onClose }: CookiePreferencesProps) {
   const [analytics, setAnalytics] = useState(preferences.analytics);
 
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
 
     if (dialog && !dialog.open) {
+      previousFocusRef.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+
       dialog.showModal();
     }
 
@@ -77,6 +83,12 @@ export default function CookiePreferences({ onClose }: CookiePreferencesProps) {
       dialog?.close();
     };
   }, []);
+
+  function handleClose() {
+    dialogRef.current?.close();
+    previousFocusRef.current?.focus();
+    onClose();
+  }
 
   function handleSave() {
     const saved = savePreferences({
@@ -87,7 +99,7 @@ export default function CookiePreferences({ onClose }: CookiePreferencesProps) {
     });
 
     if (saved) {
-      onClose();
+      handleClose();
     }
   }
 
@@ -98,7 +110,7 @@ export default function CookiePreferences({ onClose }: CookiePreferencesProps) {
       aria-describedby="cookie-preferences-description"
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        handleClose();
       }}
       className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-[390px] overflow-y-auto rounded-lg border border-neutral-500 bg-foreground p-6 text-text shadow-[0_4px_4px_rgba(0,0,0,0.25)] backdrop:bg-black/40 md:max-w-[469px]"
     >
@@ -154,7 +166,7 @@ export default function CookiePreferences({ onClose }: CookiePreferencesProps) {
         Save preferences
       </Button>
 
-      <Button variant="ghost" onClick={onClose} className="mt-2 w-full">
+      <Button variant="ghost" onClick={handleClose} className="mt-2 w-full">
         Cancel
       </Button>
     </dialog>

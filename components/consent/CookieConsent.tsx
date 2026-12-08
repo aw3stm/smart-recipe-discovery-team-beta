@@ -9,9 +9,7 @@ export default function CookieConsent() {
 
   return (
     <>
-      {!showPreferences && (
-        <CookieBanner onOpenPreferences={() => setShowPreferences(true)} />
-      )}
+      <CookieBanner onOpenPreferences={() => setShowPreferences(true)} />
 
       {showPreferences && (
         <CookiePreferences onClose={() => setShowPreferences(false)} />

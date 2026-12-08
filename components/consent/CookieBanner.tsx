@@ -1,5 +1,5 @@
 "use client";
-
+import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { useConsent } from "./ConsentProvider";
 
@@ -33,12 +33,20 @@ export default function CookieBanner({ onOpenPreferences }: CookieBannerProps) {
 
           <p className="text-base leading-6">
             We use cookies to make our website work, and with your permission,
-            analyse traffic.
+            analyse traffic. Learn more in our{" "}
+            <Link href="/cookie-policy" className="font-semibold underline">
+              Cookie Policy
+            </Link>
+            .
           </p>
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Button variant="primary" onClick={acceptConsent} className="w-full">
+          <Button
+            variant="secondary"
+            onClick={acceptConsent}
+            className="w-full"
+          >
             Accept all
           </Button>
 

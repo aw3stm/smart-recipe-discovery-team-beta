@@ -101,6 +101,10 @@ function readStoredConsent() {
 describe("ConsentProvider", () => {
   beforeEach(async () => {
     localStorage.clear();
+
+    //Clear the revocation cookie between tests.
+    document.cookie = "flavorcraft-consent-revoked=; Max-Age=0; Path=/";
+
     vi.resetModules();
     vi.clearAllMocks();
 
@@ -313,5 +317,58 @@ describe("ConsentProvider", () => {
     } finally {
       spy.mockRestore();
     }
+  });
+
+  //Regression test for failed consent withdrawal.
+  it("prevents stale consent from being restored after failed withdrawal", async () => {
+    const { unmount } = renderProvider();
+
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+
+    expect(screen.getByText("Analytics: true")).toBeInTheDocument();
+
+    // Simulate both storage operations failing.
+    const writeSpy = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new Error("Storage write failed");
+      });
+
+    const removeSpy = vi
+      .spyOn(Storage.prototype, "removeItem")
+      .mockImplementation(() => {
+        throw new Error("Storage removal failed");
+      });
+
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+
+      expect(screen.getByText("Analytics: false")).toBeInTheDocument();
+      expect(screen.getByText("Storage error: true")).toBeInTheDocument();
+
+      //Verify that the previous consent still exists in localStorage.
+      expect(readStoredConsent()).toEqual({
+        consent: "accepted",
+        preferences: ACCEPTED_PREFERENCES,
+      });
+    } finally {
+      writeSpy.mockRestore();
+      removeSpy.mockRestore();
+    }
+
+    //Simulate a fresh page load.
+    unmount();
+    vi.resetModules();
+
+    const consentModule = await import("./ConsentProvider");
+
+    ConsentProvider = consentModule.default;
+    useConsent = consentModule.useConsent;
+
+    renderProvider();
+
+    //Analytics must remain disabled despite stale stored consent.
+    expect(screen.getByText("Analytics: false")).toBeInTheDocument();
+    expect(screen.getByText("Storage error: true")).toBeInTheDocument();
   });
 });
