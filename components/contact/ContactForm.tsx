@@ -74,8 +74,14 @@ function ContactForm() {
     setIsSent(true);
   }
 
+  // The contact design has smaller labels and inputs than the shared Input;
+  // styled from here so the register form keeps its own look.
   return (
-    <form noValidate className="flex flex-col gap-2" onSubmit={handleSubmit}>
+    <form
+      noValidate
+      className="flex flex-col gap-2 [&_input]:p-2 [&_input]:text-small [&_label]:text-small [&_label]:font-semibold"
+      onSubmit={handleSubmit}
+    >
       <Input
         id="contact-name"
         type="text"
@@ -127,7 +133,7 @@ function ContactForm() {
           aria-describedby={
             errors.message ? "contact-message-error" : undefined
           }
-          className="rounded-[5px] bg-white p-2 inset-shadow-[0_2px_4px_rgba(0,0,0,0.20)] md:p-4"
+          className="rounded-[5px] bg-white p-2 text-small inset-shadow-[0_2px_4px_rgba(0,0,0,0.20)]"
         />
 
         {errors.message && (
@@ -144,7 +150,7 @@ function ContactForm() {
         />
       )}
 
-      <Button type="submit" variant="primary" size="md" className="mt-4">
+      <Button type="submit" variant="primary" size="sm" className="mt-18 py-2">
         Send message
       </Button>
     </form>

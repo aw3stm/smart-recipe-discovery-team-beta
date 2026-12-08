@@ -35,12 +35,14 @@ const topics: SupportTopic[] = [
 
 function SupportTopics() {
   return (
-    <ul className="flex flex-col gap-lg md:max-w-60">
+    <ul className="flex flex-col gap-lg pl-md md:max-w-84">
       {topics.map(({ id, Icon, title, text }) => (
         <li key={id}>
           <Icon />
-          <h2 className="mt-xs text-small font-semibold">{title}</h2>
-          <p className="text-small">{text}</p>
+          <h2 className="mt-xs text-small font-semibold md:text-body">
+            {title}
+          </h2>
+          <p className="text-small md:text-body">{text}</p>
         </li>
       ))}
     </ul>
