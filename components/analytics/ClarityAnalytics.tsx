@@ -41,10 +41,8 @@ export default function ClarityAnalytics({
         analytics_Storage: "denied",
       });
 
-      // Avoid restoring stale consent after a storage failure.
-      if (!storageError) {
-        window.location.reload();
-      }
+      // Reload to stop the loaded analytics SDK after consent withdrawal.
+      window.location.reload();
     }
   }, [hasConsent, storageError]);
 

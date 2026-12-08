@@ -155,7 +155,8 @@ describe("ConsentProvider", () => {
     });
   });
 
-  it("loads previously accepted consent", () => {
+  // Previously accepted consent must not automatically enable analytics.
+  it("requires fresh analytics consent after reload", () => {
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
@@ -166,8 +167,8 @@ describe("ConsentProvider", () => {
 
     renderProvider();
 
-    expect(screen.getByText("accepted")).toBeInTheDocument();
-    expect(screen.getByText("Analytics: true")).toBeInTheDocument();
+    expect(screen.getByText("pending")).toBeInTheDocument();
+    expect(screen.getByText("Analytics: false")).toBeInTheDocument();
   });
 
   it("loads previously rejected consent", () => {
@@ -230,7 +231,8 @@ describe("ConsentProvider", () => {
     });
   });
 
-  it("loads previously saved custom preferences", () => {
+  // Previously saved analytics preferences require fresh consent.
+  it("requires fresh consent for previously saved analytics preferences", () => {
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
@@ -241,8 +243,8 @@ describe("ConsentProvider", () => {
 
     renderProvider();
 
-    expect(screen.getByText("custom")).toBeInTheDocument();
-    expect(screen.getByText("Analytics: true")).toBeInTheDocument();
+    expect(screen.getByText("pending")).toBeInTheDocument();
+    expect(screen.getByText("Analytics: false")).toBeInTheDocument();
   });
 
   it("keeps unsupported cookie categories disabled", () => {
@@ -370,5 +372,80 @@ describe("ConsentProvider", () => {
     //Analytics must remain disabled despite stale stored consent.
     expect(screen.getByText("Analytics: false")).toBeInTheDocument();
     expect(screen.getByText("Storage error: true")).toBeInTheDocument();
+  });
+
+  // Regression test for failed storage and cookie writes.
+  it("keeps analytics disabled when storage and cookie writes fail", async () => {
+    const { unmount } = renderProvider();
+
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+
+    expect(screen.getByText("Analytics: true")).toBeInTheDocument();
+
+    // Simulate failed localStorage writes.
+    const writeSpy = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new Error("Storage write failed");
+      });
+
+    // Simulate failed localStorage removal.
+    const removeSpy = vi
+      .spyOn(Storage.prototype, "removeItem")
+      .mockImplementation(() => {
+        throw new Error("Storage removal failed");
+      });
+
+    // Simulate silently ignored cookie writes.
+    const cookieSpy = vi
+      .spyOn(document, "cookie", "set")
+      .mockImplementation(() => {});
+
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+
+      expect(screen.getByText("Analytics: false")).toBeInTheDocument();
+      expect(screen.getByText("Storage error: true")).toBeInTheDocument();
+
+      // Verify that stale consent still exists in localStorage.
+      expect(readStoredConsent()).toEqual({
+        consent: "accepted",
+        preferences: ACCEPTED_PREFERENCES,
+      });
+
+      expect(cookieSpy).toHaveBeenCalled();
+      expect(document.cookie).not.toContain("flavorcraft-consent-revoked=1");
+
+      // Simulate storage becoming available again before reload.
+      writeSpy.mockRestore();
+      removeSpy.mockRestore();
+      cookieSpy.mockRestore();
+
+      // Simulate a fresh page load.
+      unmount();
+      vi.resetModules();
+
+      const consentModule = await import("./ConsentProvider");
+
+      ConsentProvider = consentModule.default;
+      useConsent = consentModule.useConsent;
+
+      renderProvider();
+
+      // Analytics must remain disabled after a full page reload.
+      expect(screen.getByText("pending")).toBeInTheDocument();
+      expect(screen.getByText("Analytics: false")).toBeInTheDocument();
+      expect(screen.getByText("Storage error: false")).toBeInTheDocument();
+
+      // A new explicit consent must enable analytics again.
+      fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+
+      expect(screen.getByText("accepted")).toBeInTheDocument();
+      expect(screen.getByText("Analytics: true")).toBeInTheDocument();
+    } finally {
+      writeSpy.mockRestore();
+      removeSpy.mockRestore();
+      cookieSpy.mockRestore();
+    }
   });
 });

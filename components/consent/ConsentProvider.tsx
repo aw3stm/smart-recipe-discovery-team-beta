@@ -8,6 +8,7 @@ const CONSENT_STORAGE_KEY = "flavorcraft-consent";
 const CONSENT_EVENT = "consent-changed";
 const CONSENT_REVOCATION_KEY = "flavorcraft-consent-revoked";
 const CONSENT_CHANNEL = "flavorcraft-consent-channel";
+const CONSENT_STORAGE_TEST_KEY = "flavorcraft-consent-storage-test";
 
 type ConsentStatus = "pending" | "accepted" | "rejected" | "custom";
 
@@ -52,6 +53,27 @@ const DEFAULT_CONSENT: ConsentData = {
 };
 
 let storageFailed = false;
+let storageVerified = false;
+
+// Analytics consent is only valid for the current page lifecycle.
+let activeAnalyticsConsent = false;
+
+// Verify that localStorage supports writing and removing values.
+function isStorageWritable(): boolean {
+  try {
+    localStorage.setItem(CONSENT_STORAGE_TEST_KEY, "1");
+
+    if (localStorage.getItem(CONSENT_STORAGE_TEST_KEY) !== "1") {
+      return false;
+    }
+
+    localStorage.removeItem(CONSENT_STORAGE_TEST_KEY);
+
+    return localStorage.getItem(CONSENT_STORAGE_TEST_KEY) === null;
+  } catch {
+    return false;
+  }
+}
 
 // Check whether a previous storage failure revoked consent.
 function hasRevocationCookie(): boolean {
@@ -68,7 +90,10 @@ function broadcastConsentChange() {
     const channel = new BroadcastChannel(CONSENT_CHANNEL);
 
     try {
-      channel.postMessage({ storageFailed });
+      channel.postMessage({
+        storageFailed,
+        analytics: activeAnalyticsConsent,
+      });
     } finally {
       channel.close();
     }
@@ -78,15 +103,33 @@ function broadcastConsentChange() {
 }
 
 function saveConsent(data: ConsentData): boolean {
+  // Disable analytics until the new consent has been verified.
+  activeAnalyticsConsent = false;
+
   try {
-    localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(data));
+    const serializedConsent = JSON.stringify(data);
+
+    localStorage.setItem(CONSENT_STORAGE_KEY, serializedConsent);
+
+    if (localStorage.getItem(CONSENT_STORAGE_KEY) !== serializedConsent) {
+      throw new Error("Consent could not be verified");
+    }
 
     // Clear the revocation marker after successfully saving consent.
     document.cookie = `${CONSENT_REVOCATION_KEY}=; Max-Age=0; Path=/; SameSite=Lax`;
 
     storageFailed = hasRevocationCookie();
+    storageVerified = !storageFailed;
+
+    // Only an active choice on the current page can enable analytics.
+    activeAnalyticsConsent =
+      !storageFailed &&
+      data.consent !== "rejected" &&
+      data.preferences.analytics;
   } catch {
     storageFailed = true;
+    storageVerified = false;
+    activeAnalyticsConsent = false;
 
     // Prevent stale consent from being restored after a page refresh.
     try {
@@ -117,12 +160,24 @@ function getConsent(): string {
     return "storage-error";
   }
 
+  if (!storageVerified) {
+    return "";
+  }
+
   try {
     if (hasRevocationCookie()) {
       return "storage-error";
     }
 
-    return localStorage.getItem(CONSENT_STORAGE_KEY) ?? "";
+    const storedConsent = localStorage.getItem(CONSENT_STORAGE_KEY) ?? "";
+    const data = parseConsent(storedConsent);
+
+    // Require fresh analytics consent after a full page reload.
+    if (data.preferences.analytics && !activeAnalyticsConsent) {
+      return "";
+    }
+
+    return storedConsent;
   } catch {
     return "storage-error";
   }
@@ -166,6 +221,14 @@ function parseConsent(storedConsent: string): ConsentData {
 function subscribe(callback: () => void) {
   let channel: BroadcastChannel | null = null;
 
+  // Verify storage before restoring previously saved consent.
+  storageVerified = isStorageWritable();
+
+  if (!storageVerified) {
+    storageFailed = true;
+    activeAnalyticsConsent = false;
+  }
+
   // Synchronize consent changes across open tabs.
   if (typeof BroadcastChannel !== "undefined") {
     try {
@@ -174,7 +237,19 @@ function subscribe(callback: () => void) {
       channel.onmessage = (event) => {
         if (typeof event.data?.storageFailed !== "boolean") return;
 
+        // Withdrawal applies across tabs, but acceptance remains page-specific.
+        if (event.data.storageFailed || event.data.analytics !== true) {
+          activeAnalyticsConsent = false;
+        }
+
         storageFailed = event.data.storageFailed;
+        storageVerified = !storageFailed && isStorageWritable();
+
+        if (!storageVerified) {
+          storageFailed = true;
+          activeAnalyticsConsent = false;
+        }
+
         callback();
       };
     } catch {
@@ -182,15 +257,30 @@ function subscribe(callback: () => void) {
     }
   }
 
+  // Prevent withdrawn consent from being reused in another open tab.
+  function handleStorage(event: StorageEvent) {
+    if (event.key === CONSENT_STORAGE_KEY || event.key === null) {
+      const data = parseConsent(event.newValue ?? "");
+
+      if (!data.preferences.analytics) {
+        activeAnalyticsConsent = false;
+      }
+    }
+
+    callback();
+  }
+
   window.addEventListener(CONSENT_EVENT, callback);
-  window.addEventListener("storage", callback);
+  window.addEventListener("storage", handleStorage);
   window.addEventListener("focus", callback);
   document.addEventListener("visibilitychange", callback);
+
+  callback();
 
   // Remove listeners and close the channel when unsubscribing.
   return () => {
     window.removeEventListener(CONSENT_EVENT, callback);
-    window.removeEventListener("storage", callback);
+    window.removeEventListener("storage", handleStorage);
     window.removeEventListener("focus", callback);
     document.removeEventListener("visibilitychange", callback);
 

@@ -32,8 +32,10 @@ export default function CookieBanner({ onOpenPreferences }: CookieBannerProps) {
           </div>
 
           <p className="text-base leading-6">
-            We use cookies to make our website work, and with your permission,
-            analyse traffic. Learn more in our{" "}
+            We use cookies to make our website work. With your permission, we
+            use Microsoft Clarity to analyse website usage and record
+            interactions such as clicks and scrolling. Analytics consent must be
+            renewed after a full page reload. Learn more in our{" "}
             <Link href="/cookie-policy" className="font-semibold underline">
               Cookie Policy
             </Link>

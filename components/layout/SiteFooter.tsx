@@ -1,3 +1,4 @@
+import Link from "next/link";
 import CookieSettingsButton from "@/components/consent/CookieSettingsButton";
 
 export default function SiteFooter() {
@@ -16,6 +17,15 @@ export default function SiteFooter() {
         </p>
 
         <CookieSettingsButton />
+
+        <p>
+          <Link
+            href="/cookie-policy"
+            className="underline focus-visible:rounded focus-visible:ring-2 focus-visible:ring-black focus-visible:outline-none"
+          >
+            Cookie Policy
+          </Link>
+        </p>
       </div>
     </footer>
   );
