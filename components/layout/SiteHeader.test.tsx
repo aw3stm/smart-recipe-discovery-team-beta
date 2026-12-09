@@ -33,11 +33,11 @@ describe("SiteHeader", () => {
     );
     expect(
       within(nav).getByRole("link", { name: "Favourites" }),
-    ).toHaveAttribute("href", "/favourites");
+    ).toHaveAttribute("href", "/favorites");
   });
 
   it("marks the current page link with aria-current", () => {
-    pathname.current = "/favourites";
+    pathname.current = "/favorites";
     render(<SiteHeader />, { wrapper: AuthProvider });
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(
