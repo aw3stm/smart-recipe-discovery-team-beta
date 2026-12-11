@@ -2,11 +2,7 @@ import { NextResponse } from "next/server";
 import { getPantryCredentials, PantryAccessError } from "@/lib/pantry-auth";
 import { getPantryItems, PantryApiError } from "@/lib/pantry";
 import type { PantryItem } from "@/types/Pantry";
-
-type PantryListItem = Pick<
-  PantryItem,
-  "id" | "name" | "quantity" | "unit" | "category"
->;
+import type { PantryListItem } from "@/types/PantryListItem";
 
 const PAGE_LIMIT = 100;
 const MAX_PAGES = 100;

@@ -18,6 +18,10 @@ vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
 }));
 
+vi.mock("@/components/pantry/PantryView", () => ({
+  default: () => <div>Pantry view</div>,
+}));
+
 const REDIRECT_ERROR = new Error("Redirect to login");
 const TEST_ACCESS_TOKEN = "mock-access-token";
 
@@ -73,6 +77,12 @@ describe("Pantry page", () => {
     expect(
       screen.getByRole("link", { name: "Back to recipes" }),
     ).toHaveAttribute("href", "/");
+  });
+
+  it("renders the pantry view for an authenticated user", async () => {
+    render(await PantryPage());
+
+    expect(screen.getByText("Pantry view")).toBeInTheDocument();
   });
 
   it("provides pantry-specific page metadata", () => {

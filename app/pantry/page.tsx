@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { buttonStyles } from "@/components/ui/Button";
+import PantryView from "@/components/pantry/PantryView";
 
 export const metadata: Metadata = {
   title: "My Pantry | FlavorCraft",
@@ -25,6 +26,9 @@ export default async function PantryPage() {
       </Link>
 
       <h1 className="mt-sm">My Pantry</h1>
+      <div className="mt-8">
+        <PantryView />
+      </div>
     </>
   );
 }
