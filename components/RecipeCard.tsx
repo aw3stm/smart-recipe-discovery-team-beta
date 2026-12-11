@@ -1,10 +1,20 @@
+"use client";
+
 import type { Recipe } from "@/types/Recipe";
 import Image from "next/image";
+import { useState } from "react";
 import FavoriteButton from "@/components/recipes/FavoriteButton";
 import Link from "next/link";
 import Badge from "@/components/ui/Badge";
 
+const FALLBACK_IMAGE = "/images/fallback-image.webp";
+
 function RecipeCard({ recipe }: { recipe: Recipe }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const imageSrc = imageFailed
+    ? FALLBACK_IMAGE
+    : recipe.image?.url || FALLBACK_IMAGE;
+
   return (
     <article className="relative h-full">
       <div className="flex h-full flex-col overflow-hidden rounded-xl bg-foreground shadow-sm">
@@ -19,11 +29,12 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
             className="absolute top-3 right-3 z-1"
           />
           <Image
-            src={recipe.image?.url || "/images/fallback-image.webp"}
+            src={imageSrc}
             alt={recipe.image?.alt || recipe.title}
             fill
             sizes="(min-width: 72rem) 22.333rem, (min-width: 64rem) calc((100vw - 5rem) / 3), (min-width: 40rem) calc((100vw - 3.5rem) / 2), calc(100vw - 2rem)"
             className="object-cover"
+            onError={() => setImageFailed(true)}
           />
         </div>
 
