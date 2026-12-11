@@ -85,11 +85,18 @@ export default function MainNav() {
     }
   }, [isMenuOpen]);
 
-  // Escape closes, Tab stays inside the menu, page doesn't scroll behind it
+  // Escape closes, Tab stays inside the menu, page doesn't scroll behind it,
+  // and the menu closes if the screen grows to desktop size
   useEffect(() => {
     if (!isMenuOpen) return;
 
     document.body.style.overflow = "hidden";
+
+    const desktopQuery = window.matchMedia("(width >= 64rem)"); // same as Tailwind lg
+
+    function onDesktopChange(event: MediaQueryListEvent) {
+      if (event.matches) setIsMenuOpen(false);
+    }
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
@@ -113,8 +120,11 @@ export default function MainNav() {
       }
     }
 
+    desktopQuery.addEventListener("change", onDesktopChange);
     document.addEventListener("keydown", onKeyDown);
+
     return () => {
+      desktopQuery.removeEventListener("change", onDesktopChange);
       document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = "";
     };
