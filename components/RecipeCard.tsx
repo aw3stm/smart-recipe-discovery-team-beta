@@ -6,10 +6,10 @@ import Badge from "@/components/ui/Badge";
 
 function RecipeCard({ recipe }: { recipe: Recipe }) {
   return (
-    <article className="relative">
-      <div className="overflow-hidden rounded-xl bg-white shadow-sm">
-        <div className="relative aspect-7/5 w-full overflow-hidden">
-          <div className="absolute top-3 left-0 z-1">
+    <article className="relative h-full">
+      <div className="flex h-full flex-col overflow-hidden rounded-xl bg-foreground shadow-sm">
+        <div className="relative aspect-7/5 w-full shrink-0 overflow-hidden">
+          <div className="absolute top-4 left-0 z-1">
             <Badge variant="category" label={recipe.category} layout="card" />
           </div>
 
@@ -27,37 +27,37 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
           />
         </div>
 
-        <div className="m-3 space-y-4">
-          <h2>
+        <div className="flex flex-1 flex-col gap-4 p-lg">
+          {/* Ticket specifies 24px/32px; H3 tokens use 18px/26px mobile and 20px/28px desktop. */}
+          <h2 className="text-2xl leading-8 font-semibold">
             <Link
               href={`/recipes/${recipe.id}`}
-              className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-black"
+              className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-text"
             >
               {recipe.title}
             </Link>
           </h2>
           <p className="truncate">{recipe.description}</p>
-        </div>
-
-        <div className="mx-3 mt-7 mb-5 flex flex-wrap gap-1.5 sm:gap-3">
-          <Badge
-            variant="meta"
-            icon="clock"
-            label={`${recipe.prepTime + recipe.cookTime} min`}
-            layout="card"
-          />
-          <Badge
-            variant="meta"
-            icon="users"
-            label={`${recipe.servings} servings`}
-            layout="card"
-          />
-          <Badge
-            variant="meta"
-            icon="chef-hat"
-            label={recipe.difficulty}
-            layout="card"
-          />
+          <div className="mt-auto flex flex-wrap gap-2 pt-xl">
+            <Badge
+              variant="meta"
+              icon="clock"
+              label={`${recipe.prepTime + recipe.cookTime} min`}
+              layout="card"
+            />
+            <Badge
+              variant="meta"
+              icon="users"
+              label={`${recipe.servings} servings`}
+              layout="card"
+            />
+            <Badge
+              variant="meta"
+              icon="chef-hat"
+              label={recipe.difficulty}
+              layout="card"
+            />
+          </div>
         </div>
       </div>
     </article>

@@ -21,22 +21,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem("flavorcraft-user");
+    try {
+      const storedUser = localStorage.getItem("flavorcraft-user");
 
-    if (storedUser) {
-      try {
+      if (storedUser) {
         // Restore persisted user state after hydration.
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setUser(JSON.parse(storedUser));
-      } catch {
-        localStorage.removeItem("flavorcraft-user");
       }
+    } catch (error) {
+      console.warn("Failed to restore cached user profile:", error);
     }
   }, []);
 
   function login(user: AuthUser) {
     setUser(user);
-    localStorage.setItem("flavorcraft-user", JSON.stringify(user));
+
+    try {
+      localStorage.setItem("flavorcraft-user", JSON.stringify(user));
+    } catch (error) {
+      console.warn("Failed to cache user profile:", error);
+    }
   }
 
   async function logout() {
@@ -49,7 +54,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     setUser(null);
-    localStorage.removeItem("flavorcraft-user");
+
+    try {
+      localStorage.removeItem("flavorcraft-user");
+    } catch (error) {
+      console.warn("Failed to remove cached user profile:", error);
+    }
   }
 
   return (
