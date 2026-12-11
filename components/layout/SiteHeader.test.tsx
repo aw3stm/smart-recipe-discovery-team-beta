@@ -54,11 +54,7 @@ describe("SiteHeader", () => {
 
   it("marks the current page link with aria-current", () => {
     pathname.current = "/favorites";
-<<<<<<< HEAD
-    renderHeader();
-=======
     render(<SiteHeader />, { wrapper: AuthProvider });
->>>>>>> 457142700d36063899b330b6f06bbb7416231aca
     const nav = screen.getByRole("navigation", { name: "Main" });
 
     expect(
