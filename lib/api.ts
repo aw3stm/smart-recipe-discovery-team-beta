@@ -1,4 +1,9 @@
-import type { Recipe, RecipeResponse, RecipesResponse } from "@/types/Recipe";
+import type {
+  FavoritesResponse,
+  Recipe,
+  RecipeResponse,
+  RecipesResponse,
+} from "@/types/Recipe";
 
 const BASE_API = "https://v2.api.noroff.dev/recipe-book/recipes";
 // This validates the canonical UUID string format without introducing an additional dependency.
@@ -61,4 +66,79 @@ export async function getSingularRecipe(id: string): Promise<Recipe> {
   const result: RecipeResponse = await response.json();
 
   return normalizeRecipe(result.data);
+}
+
+const FAVORITES_API = "https://v2.api.noroff.dev/recipe-book/favorites";
+
+export interface ApiAuth {
+  accessToken: string;
+  apiKey: string;
+}
+
+function authHeaders({ accessToken, apiKey }: ApiAuth) {
+  return {
+    Authorization: `Bearer ${accessToken}`,
+    "X-Noroff-API-Key": apiKey,
+  };
+}
+
+export async function getFavorites(auth: ApiAuth): Promise<Recipe[]> {
+  const recipes: Recipe[] = [];
+  let page = 1;
+  let isLastPage = false;
+
+  while (!isLastPage) {
+    const response = await fetch(`${FAVORITES_API}?page=${page}`, {
+      headers: authHeaders(auth),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch favorites: ${response.status}`);
+    }
+
+    const result: FavoritesResponse = await response.json();
+
+    recipes.push(
+      ...result.data.map((favorite) => normalizeRecipe(favorite.recipe)),
+    );
+    isLastPage = result.meta?.isLastPage !== false || result.data.length === 0;
+    page++;
+  }
+
+  return recipes;
+}
+
+export async function addFavorite(
+  recipeId: string,
+  auth: ApiAuth,
+): Promise<void> {
+  const response = await fetch(FAVORITES_API, {
+    method: "POST",
+    headers: { ...authHeaders(auth), "Content-Type": "application/json" },
+    body: JSON.stringify({ recipeId }),
+  });
+
+  if (!response.ok && response.status !== 409) {
+    throw new Error(`Failed to add favorite ${recipeId}: ${response.status}`);
+  }
+}
+
+export async function removeFavorite(
+  recipeId: string,
+  auth: ApiAuth,
+): Promise<void> {
+  if (!UUID_PATTERN.test(recipeId)) {
+    throw new RecipeNotFoundError(recipeId);
+  }
+
+  const response = await fetch(`${FAVORITES_API}/${recipeId}`, {
+    method: "DELETE",
+    headers: authHeaders(auth),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `Failed to remove favorite ${recipeId}: ${response.status}`,
+    );
+  }
 }

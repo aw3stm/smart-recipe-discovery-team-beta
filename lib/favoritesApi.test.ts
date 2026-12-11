@@ -1,0 +1,152 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import {
+  getFavorites,
+  addFavorite,
+  removeFavorite,
+  RecipeNotFoundError,
+} from "./api";
+
+const FAVORITES_API = "https://v2.api.noroff.dev/recipe-book/favorites";
+const RECIPE_ID = "00000000-0000-4000-8000-000000000001";
+const auth = { accessToken: "token-123", apiKey: "key-456" };
+
+const authHeaders = {
+  Authorization: "Bearer token-123",
+  "X-Noroff-API-Key": "key-456",
+};
+
+function page(recipeIds: string[], isLastPage: boolean) {
+  return {
+    ok: true,
+    status: 200,
+    json: async () => ({
+      data: recipeIds.map((id) => ({
+        id: `fav-${id}`,
+        recipeId: id,
+        recipe: { id, title: `Recipe ${id}` },
+      })),
+      meta: { isLastPage },
+    }),
+  };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("Favorites API service", () => {
+  it("lists the user's favorite recipes with auth headers", async () => {
+    const mockFetch = vi.fn().mockResolvedValue(page([RECIPE_ID], true));
+    vi.stubGlobal("fetch", mockFetch);
+
+    const result = await getFavorites(auth);
+
+    expect(mockFetch).toHaveBeenCalledWith(`${FAVORITES_API}?page=1`, {
+      headers: authHeaders,
+    });
+    expect(result).toEqual([{ id: RECIPE_ID, title: `Recipe ${RECIPE_ID}` }]);
+  });
+
+  it("follows pagination until the last page", async () => {
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce(page(["a"], false))
+      .mockResolvedValueOnce(page(["b"], true));
+    vi.stubGlobal("fetch", mockFetch);
+
+    const result = await getFavorites(auth);
+
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(mockFetch).toHaveBeenLastCalledWith(`${FAVORITES_API}?page=2`, {
+      headers: authHeaders,
+    });
+    expect(result.map((recipe) => recipe.id)).toEqual(["a", "b"]);
+  });
+
+  it("stops paging when a page has no favorites", async () => {
+    const mockFetch = vi.fn().mockResolvedValue(page([], false));
+    vi.stubGlobal("fetch", mockFetch);
+
+    const result = await getFavorites(auth);
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(result).toEqual([]);
+  });
+
+  it("rejects a malformed recipe ID without calling the API", async () => {
+    const mockFetch = vi.fn();
+    vi.stubGlobal("fetch", mockFetch);
+
+    await expect(removeFavorite("../recipes", auth)).rejects.toBeInstanceOf(
+      RecipeNotFoundError,
+    );
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("throws when listing favorites fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: false, status: 401 }),
+    );
+
+    await expect(getFavorites(auth)).rejects.toThrow(
+      "Failed to fetch favorites: 401",
+    );
+  });
+
+  it("adds a favorite by recipe ID", async () => {
+    const mockFetch = vi.fn().mockResolvedValue({ ok: true, status: 201 });
+    vi.stubGlobal("fetch", mockFetch);
+
+    await addFavorite(RECIPE_ID, auth);
+
+    expect(mockFetch).toHaveBeenCalledWith(FAVORITES_API, {
+      method: "POST",
+      headers: { ...authHeaders, "Content-Type": "application/json" },
+      body: JSON.stringify({ recipeId: RECIPE_ID }),
+    });
+  });
+
+  it("treats an already favorited recipe (409) as success", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: false, status: 409 }),
+    );
+
+    await expect(addFavorite(RECIPE_ID, auth)).resolves.toBeUndefined();
+  });
+
+  it("throws when adding a favorite fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: false, status: 404 }),
+    );
+
+    await expect(addFavorite(RECIPE_ID, auth)).rejects.toThrow(
+      `Failed to add favorite ${RECIPE_ID}: 404`,
+    );
+  });
+
+  it("removes a favorite by recipe ID, not favorite ID", async () => {
+    const mockFetch = vi.fn().mockResolvedValue({ ok: true, status: 204 });
+    vi.stubGlobal("fetch", mockFetch);
+
+    await removeFavorite(RECIPE_ID, auth);
+
+    expect(mockFetch).toHaveBeenCalledWith(`${FAVORITES_API}/${RECIPE_ID}`, {
+      method: "DELETE",
+      headers: authHeaders,
+    });
+  });
+
+  it("throws when removing a favorite fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: false, status: 404 }),
+    );
+
+    await expect(removeFavorite(RECIPE_ID, auth)).rejects.toThrow(
+      `Failed to remove favorite ${RECIPE_ID}: 404`,
+    );
+  });
+});
