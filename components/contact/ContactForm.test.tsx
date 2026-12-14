@@ -215,6 +215,16 @@ describe("Contact form", () => {
 
     expect(screen.getByText("Please enter your name")).toBeInTheDocument();
   });
+
+  it("styles the message error with the global small-text and error tokens", () => {
+    render(<ContactForm />);
+    submit();
+
+    const error = screen.getByText("Please write a message");
+
+    expect(error).toHaveClass("text-small", "text-error");
+    expect(error.className).not.toMatch(/\btext-sm\b|\btext-red-/);
+  });
 });
 
 function serverRendered() {

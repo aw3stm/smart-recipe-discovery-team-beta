@@ -155,7 +155,7 @@ function ContactForm() {
           />
 
           {errors.message && (
-            <p id="contact-message-error" className="text-sm text-red-600">
+            <p id="contact-message-error" className="text-small text-error">
               {errors.message}
             </p>
           )}
