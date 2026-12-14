@@ -1,0 +1,81 @@
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
+import { NextRequest } from "next/server";
+import { GET } from "./route";
+
+const FAVORITES_API = "https://v2.api.noroff.dev/recipe-book/favorites";
+const RECIPE_ID = "00000000-0000-4000-8000-000000000001";
+
+function request(cookie?: string) {
+  return new NextRequest("http://localhost/api/favorites", {
+    headers: cookie ? { cookie } : {},
+  });
+}
+
+beforeEach(() => {
+  vi.stubEnv("NOROFF_API_KEY", "key-456");
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+describe("GET /api/favorites", () => {
+  it("returns the logged-in user's favorite recipes", async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        data: [{ recipeId: RECIPE_ID, recipe: { id: RECIPE_ID } }],
+        meta: { isLastPage: true },
+      }),
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await GET(request("accessToken=token-123"));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ data: [{ id: RECIPE_ID }] });
+    expect(mockFetch).toHaveBeenCalledWith(`${FAVORITES_API}?page=1`, {
+      headers: {
+        Authorization: "Bearer token-123",
+        "X-Noroff-API-Key": "key-456",
+      },
+    });
+  });
+
+  it("returns 401 without calling the API when not logged in", async () => {
+    const mockFetch = vi.fn();
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await GET(request());
+
+    expect(response.status).toBe(401);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("returns 500 when the API key is not configured", async () => {
+    vi.stubEnv("NOROFF_API_KEY", "");
+    const mockFetch = vi.fn();
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await GET(request("accessToken=token-123"));
+
+    expect(response.status).toBe(500);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("returns 502 when the favorites API fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: false, status: 503 }),
+    );
+
+    const response = await GET(request("accessToken=token-123"));
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({
+      message: "Could not load favorites. Please try again.",
+    });
+  });
+});

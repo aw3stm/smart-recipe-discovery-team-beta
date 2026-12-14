@@ -80,6 +80,16 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
+### Environment variables
+
+Favorites for logged-in users need a Noroff API key. Create one with
+`POST /auth/create-api-key` ([docs](https://docs.noroff.dev/docs/v2/auth/api-key))
+and add it to `.env.local` (and to the Vercel project settings):
+
+```bash
+NOROFF_API_KEY=your-api-key
+```
+
 ### Scripts
 
 | Command         | Description                  |
