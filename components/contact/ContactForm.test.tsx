@@ -66,6 +66,12 @@ describe("Contact form", () => {
     );
   });
 
+  it("styles the no-JavaScript note with the global small-text and error tokens", () => {
+    const noscript = serverRendered().querySelector("noscript")!;
+
+    expect(noscript.innerHTML).toContain('class="text-small text-error"');
+  });
+
   it("enables the send button once the page's JavaScript is ready", () => {
     render(<ContactForm />);
 

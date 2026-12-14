@@ -159,7 +159,9 @@ function ContactForm() {
       )}
 
       <noscript>
-        <p className="text-sm">JavaScript is required to send a message.</p>
+        <p className="text-small text-error">
+          JavaScript is required to send a message.
+        </p>
       </noscript>
 
       <Button
