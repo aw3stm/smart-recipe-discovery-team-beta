@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import ContactForm from "./ContactForm";
 
 describe("Contact form", () => {
@@ -41,6 +42,34 @@ describe("Contact form", () => {
     const notCancelled = fireEvent.submit(form);
 
     expect(notCancelled).toBe(false);
+  });
+
+  it("keeps the send button disabled until the page's JavaScript is ready", () => {
+    const page = serverRendered();
+
+    expect(
+      within(page).getByRole("button", { name: "Send message" }),
+    ).toBeDisabled();
+  });
+
+  it("never sends the fields as a GET request, even without JavaScript", () => {
+    const form = serverRendered().querySelector("form")!;
+
+    expect(form.method).toBe("post");
+  });
+
+  it("tells visitors without JavaScript that it is needed to send", () => {
+    const noscript = serverRendered().querySelector("noscript")!;
+
+    expect(noscript.textContent).toContain(
+      "JavaScript is required to send a message.",
+    );
+  });
+
+  it("enables the send button once the page's JavaScript is ready", () => {
+    render(<ContactForm />);
+
+    expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
   });
 
   it("has a send button", () => {
@@ -145,6 +174,12 @@ describe("Contact form", () => {
     expect(screen.getByText("Please enter your name")).toBeInTheDocument();
   });
 });
+
+function serverRendered() {
+  const page = document.createElement("div");
+  page.innerHTML = renderToString(<ContactForm />);
+  return page;
+}
 
 function type(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { ChangeEvent, SubmitEvent } from "react";
 import Alert from "@/components/ui/Alert";
 import Input from "@/components/ui/form/Input";
@@ -39,10 +39,19 @@ function validate(formData: ContactFormData): ContactFormData {
   return errors;
 }
 
+function subscribeToNothing() {
+  return () => {};
+}
+
 function ContactForm() {
   const [formData, setFormData] = useState<ContactFormData>(emptyForm);
   const [errors, setErrors] = useState<ContactFormData>(emptyForm);
   const [isSent, setIsSent] = useState(false);
+  const isReady = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
 
   function handleChange(
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
@@ -76,6 +85,7 @@ function ContactForm() {
 
   return (
     <form
+      method="post"
       noValidate
       className="flex flex-col gap-2 [&_input]:p-2 [&_label]:font-semibold"
       onSubmit={handleSubmit}
@@ -148,7 +158,17 @@ function ContactForm() {
         />
       )}
 
-      <Button type="submit" variant="primary" size="sm" className="mt-18 py-2!">
+      <noscript>
+        <p className="text-sm">JavaScript is required to send a message.</p>
+      </noscript>
+
+      <Button
+        type="submit"
+        variant="primary"
+        size="sm"
+        className="mt-18 py-2!"
+        disabled={!isReady}
+      >
         Send message
       </Button>
     </form>
