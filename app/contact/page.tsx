@@ -20,9 +20,9 @@ export default function ContactPage() {
       </Link>
 
       <section aria-labelledby="contact-heading" className="mt-lg md:mt-11">
-        <h1 id="contact-heading" className="text-h1">Let&apos;s talk!</h1>
+        <h1 id="contact-heading">Let&apos;s talk!</h1>
 
-        <p className="mt-sm text-body">
+        <p className="mt-sm text-small md:text-body">
           Have a question, a suggestion or something you&apos;d like to share?
           We&apos;d love to hear from you!
           <br />
@@ -32,7 +32,7 @@ export default function ContactPage() {
           listen.
         </p>
 
-        <p className="mt-lg text-body">
+        <p className="mt-lg text-small md:text-body">
           Together, we can create a better cooking experience.
         </p>
       </section>
@@ -44,7 +44,7 @@ export default function ContactPage() {
 
         <div className="w-full max-w-94 rounded-lg bg-foreground px-md py-lg shadow-md">
           <section aria-labelledby="contact-form-heading">
-            <h2 id="contact-form-heading" className="mb-md text-h2">
+            <h2 id="contact-form-heading" className="mb-md">
               Send us a message
             </h2>
             <ContactForm />
