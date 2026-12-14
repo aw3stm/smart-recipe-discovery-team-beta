@@ -69,7 +69,43 @@ describe("Contact form", () => {
   it("styles the no-JavaScript note with the global small-text and error tokens", () => {
     const noscript = serverRendered().querySelector("noscript")!;
 
-    expect(noscript.innerHTML).toContain('class="text-small text-error"');
+    expect(noscript.innerHTML).toContain(
+      'class="rounded-[5px] bg-error-bg p-2 text-small text-error-text"',
+    );
+  });
+
+  it("shows the no-JavaScript note above the first field", () => {
+    const page = serverRendered();
+    const noscript = page.querySelector("noscript")!;
+    const firstField = page.querySelector("#contact-name")!;
+
+    expect(
+      noscript.compareDocumentPosition(firstField) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("greys out every field until the page's JavaScript is ready", () => {
+    const fieldset = serverRendered().querySelector("fieldset")!;
+
+    expect(fieldset).toBeDisabled();
+    expect(fieldset.className).toContain("disabled:opacity-50");
+    for (const id of [
+      "contact-name",
+      "contact-email",
+      "contact-subject",
+      "contact-message",
+    ]) {
+      expect(fieldset.querySelector(`#${id}`)).not.toBeNull();
+    }
+  });
+
+  it("lets the visitor type once the page's JavaScript is ready", () => {
+    render(<ContactForm />);
+
+    for (const label of ["Full Name", "Email", "Subject", "Your message"]) {
+      expect(screen.getByLabelText(label)).toBeEnabled();
+    }
   });
 
   it("enables the send button once the page's JavaScript is ready", () => {

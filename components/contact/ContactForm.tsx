@@ -90,89 +90,94 @@ function ContactForm() {
       className="flex flex-col gap-2 [&_input]:p-2 [&_label]:font-semibold"
       onSubmit={handleSubmit}
     >
-      <Input
-        id="contact-name"
-        type="text"
-        name="name"
-        label="Full Name"
-        placeholder="Name_Nameson"
-        required
-        autoComplete="name"
-        value={formData.name}
-        onChange={handleChange}
-        error={errors.name}
-      />
-
-      <Input
-        id="contact-email"
-        type="email"
-        name="email"
-        label="Email"
-        placeholder="example@email.com"
-        required
-        autoComplete="email"
-        value={formData.email}
-        onChange={handleChange}
-        error={errors.email}
-      />
-
-      <Input
-        id="contact-subject"
-        type="text"
-        name="subject"
-        label="Subject"
-        required
-        value={formData.subject}
-        onChange={handleChange}
-        error={errors.subject}
-      />
-
-      <div className="flex flex-col gap-2">
-        <label htmlFor="contact-message">Your message</label>
-
-        <textarea
-          id="contact-message"
-          name="message"
-          required
-          rows={3}
-          value={formData.message}
-          onChange={handleChange}
-          aria-invalid={!!errors.message}
-          aria-describedby={
-            errors.message ? "contact-message-error" : undefined
-          }
-          className="rounded-[5px] bg-white p-2 inset-shadow-[0_2px_4px_rgba(0,0,0,0.20)]"
-        />
-
-        {errors.message && (
-          <p id="contact-message-error" className="text-sm text-red-600">
-            {errors.message}
-          </p>
-        )}
-      </div>
-
-      {isSent && (
-        <Alert
-          variant="success"
-          message="Thanks for your message! We'll get back to you soon."
-        />
-      )}
-
       <noscript>
-        <p className="text-small text-error">
+        <p className="rounded-[5px] bg-error-bg p-2 text-small text-error-text">
           JavaScript is required to send a message.
         </p>
       </noscript>
 
-      <Button
-        type="submit"
-        variant="primary"
-        size="sm"
-        className="mt-18 py-2!"
+      <fieldset
         disabled={!isReady}
+        className="flex min-w-0 flex-col gap-2 disabled:opacity-50"
       >
-        Send message
-      </Button>
+        <Input
+          id="contact-name"
+          type="text"
+          name="name"
+          label="Full Name"
+          placeholder="Name_Nameson"
+          required
+          autoComplete="name"
+          value={formData.name}
+          onChange={handleChange}
+          error={errors.name}
+        />
+
+        <Input
+          id="contact-email"
+          type="email"
+          name="email"
+          label="Email"
+          placeholder="example@email.com"
+          required
+          autoComplete="email"
+          value={formData.email}
+          onChange={handleChange}
+          error={errors.email}
+        />
+
+        <Input
+          id="contact-subject"
+          type="text"
+          name="subject"
+          label="Subject"
+          required
+          value={formData.subject}
+          onChange={handleChange}
+          error={errors.subject}
+        />
+
+        <div className="flex flex-col gap-2">
+          <label htmlFor="contact-message">Your message</label>
+
+          <textarea
+            id="contact-message"
+            name="message"
+            required
+            rows={3}
+            value={formData.message}
+            onChange={handleChange}
+            aria-invalid={!!errors.message}
+            aria-describedby={
+              errors.message ? "contact-message-error" : undefined
+            }
+            className="rounded-[5px] bg-white p-2 inset-shadow-[0_2px_4px_rgba(0,0,0,0.20)]"
+          />
+
+          {errors.message && (
+            <p id="contact-message-error" className="text-sm text-red-600">
+              {errors.message}
+            </p>
+          )}
+        </div>
+
+        {isSent && (
+          <Alert
+            variant="success"
+            message="Thanks for your message! We'll get back to you soon."
+          />
+        )}
+
+        <Button
+          type="submit"
+          variant="primary"
+          size="sm"
+          className="mt-18 py-2!"
+          disabled={!isReady}
+        >
+          Send message
+        </Button>
+      </fieldset>
     </form>
   );
 }
