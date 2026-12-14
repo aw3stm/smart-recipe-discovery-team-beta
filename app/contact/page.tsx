@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function ContactPage() {
   return (
     <>
-      <Link href="/" className={`${buttonStyles("ghost", "sm")} -ml-3.5`}>
+      <Link href="/" className={`${buttonStyles("ghost", "sm")} -mt-sm -ml-sm`}>
         <ChevronLeftIcon />
         Back to recipes
       </Link>

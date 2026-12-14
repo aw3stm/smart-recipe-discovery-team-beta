@@ -28,6 +28,25 @@ describe("Contact page", () => {
     expect(backLink.querySelector("svg")).toBeInTheDocument();
   });
 
+  it("draws the back arrow at the Figma size, 8 wide and 14 tall", () => {
+    render(<ContactPage />);
+
+    const arrow = screen
+      .getByRole("link", { name: "Back to recipes" })
+      .querySelector("svg");
+    expect(arrow).toHaveAttribute("viewBox", "0 0 8 14");
+    expect(arrow).toHaveClass("h-3.5", "w-2");
+  });
+
+  it("sits the back link closer under the header, as in the design", () => {
+    render(<ContactPage />);
+
+    expect(screen.getByRole("link", { name: "Back to recipes" })).toHaveClass(
+      "-mt-sm",
+      "-ml-sm",
+    );
+  });
+
   it("introduces why visitors can get in touch", () => {
     render(<ContactPage />);
 
