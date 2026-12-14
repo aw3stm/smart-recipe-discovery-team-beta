@@ -22,7 +22,7 @@ export default function ContactPage() {
       <section aria-labelledby="contact-heading" className="mt-lg md:mt-11">
         <h1 id="contact-heading">Let&apos;s talk!</h1>
 
-        <p className="mt-sm text-small md:text-body">
+        <p className="mt-sm">
           Have a question, a suggestion or something you&apos;d like to share?
           We&apos;d love to hear from you!
           <br />
@@ -32,7 +32,7 @@ export default function ContactPage() {
           listen.
         </p>
 
-        <p className="mt-lg text-small md:text-body">
+        <p className="mt-lg">
           Together, we can create a better cooking experience.
         </p>
       </section>

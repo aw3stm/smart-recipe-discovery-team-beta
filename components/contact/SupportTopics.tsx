@@ -37,10 +37,8 @@ function SupportTopics() {
       {topics.map(({ id, Icon, title, text }) => (
         <li key={id}>
           <Icon />
-          <h2 className="mt-xs text-small font-semibold md:text-body">
-            {title}
-          </h2>
-          <p className="text-small md:text-body">{text}</p>
+          <h2 className="mt-xs text-body font-semibold">{title}</h2>
+          <p>{text}</p>
         </li>
       ))}
     </ul>

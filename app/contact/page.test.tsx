@@ -64,6 +64,19 @@ describe("Contact page", () => {
     ).toContainElement(screen.getByRole("button", { name: "Send message" }));
   });
 
+  it("keeps body text at the global body size on every screen", () => {
+    render(<ContactPage />);
+
+    const texts = [
+      screen.getByText(/At FlavorCraft Labs/),
+      screen.getByText(/Together, we can create/),
+      screen.getByRole("heading", { level: 2, name: "General support" }),
+    ];
+    for (const el of texts) {
+      expect(el.className).not.toMatch(/text-small/);
+    }
+  });
+
   it("has a unique page title and meta description", () => {
     expect(metadata.title).toBe("Contact | FlavorCraft");
     expect(metadata.description).toMatch(/feedback/i);
