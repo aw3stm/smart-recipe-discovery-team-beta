@@ -6,6 +6,7 @@ import SkipLink from "@/components/layout/SkipLink";
 import SiteHeader from "@/components/layout/SiteHeader";
 import SiteFooter from "@/components/layout/SiteFooter";
 import CookieConsent from "@/components/consent/CookieConsent";
+import { AuthProvider } from "@/context/AuthContext";
 
 export const metadata: Metadata = {
   title: "FlavorCraft",
@@ -32,19 +33,21 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${inter.variable} ${montserrat.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        <ConsentProvider>
-          <SkipLink />
-          <SiteHeader />
-          <main
-            id="main-content"
-            tabIndex={-1}
-            className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 focus:outline-none"
-          >
-            {children}
-          </main>
-          <SiteFooter />
-          <CookieConsent />
-        </ConsentProvider>
+        <AuthProvider>
+          <ConsentProvider>
+            <SkipLink />
+            <SiteHeader />
+            <main
+              id="main-content"
+              tabIndex={-1}
+              className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 focus:outline-none"
+            >
+              {children}
+            </main>
+            <SiteFooter />
+            <CookieConsent />
+          </ConsentProvider>
+        </AuthProvider>
       </body>
     </html>
   );

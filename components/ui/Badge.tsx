@@ -32,16 +32,16 @@ const metaContext = {
   "chef-hat": "Difficulty",
 };
 
-const baseStyles = "inline-flex items-center gap-1 text-sm leading-5";
+const baseStyles = "inline-flex items-center gap-1.5 whitespace-nowrap";
 
 const layoutStyles = {
   compact: {
-    category: "p-1 font-normal",
-    meta: "p-1 font-normal",
+    category: "p-1 text-sm leading-5 font-normal",
+    meta: "p-1 text-sm leading-5 font-normal",
   },
   card: {
-    category: "px-5 py-2 font-medium",
-    meta: "flex-1 justify-center whitespace-nowrap px-1 py-2 font-medium sm:px-3",
+    category: "py-2 pr-5 pl-4 text-base leading-6 font-semibold",
+    meta: "px-3 py-2 text-sm leading-5",
   },
 };
 

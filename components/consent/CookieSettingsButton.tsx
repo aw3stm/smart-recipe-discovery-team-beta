@@ -10,8 +10,8 @@ export default function CookieSettingsButton() {
   return (
     <>
       <Button
-        variant="ghost"
-        size="sm"
+        variant="secondary"
+        size="md"
         onClick={() => setShowPreferences(true)}
       >
         Cookie Settings
