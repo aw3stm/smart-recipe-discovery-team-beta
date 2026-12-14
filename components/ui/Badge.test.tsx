@@ -79,15 +79,18 @@ describe("Badge", () => {
     },
   );
 
-  it("restores category badge padding and weight in the card layout", () => {
+  it("applies category badge styling in the card layout", () => {
     render(<Badge variant="category" label="Dinner" layout="card" />);
 
     const badge = screen.getByText("Dinner");
 
     expect(badge).toHaveClass(
-      "px-5",
+      "pl-4",
+      "pr-5",
       "py-2",
-      "font-medium",
+      "text-base",
+      "leading-6",
+      "font-semibold",
       "rounded-r-full",
       "bg-primary",
       "text-foreground",
@@ -97,19 +100,17 @@ describe("Badge", () => {
     expect(badge).not.toHaveClass("font-normal");
   });
 
-  it("restores metadata badge sizing and spacing in the card layout", () => {
+  it("applies metadata badge styling in the card layout", () => {
     render(<Badge variant="meta" icon="clock" label="30 min" layout="card" />);
 
     const badge = screen.getByText("30 min");
 
     expect(badge).toHaveClass(
-      "flex-1",
-      "justify-center",
       "whitespace-nowrap",
-      "px-1",
+      "px-3",
       "py-2",
-      "sm:px-3",
-      "font-medium",
+      "text-sm",
+      "leading-5",
       "rounded-full",
       "bg-secondary",
       "text-text",
