@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import RecipeCard from "./RecipeCard";
 import type { Recipe } from "@/types/Recipe";
 
@@ -46,7 +46,62 @@ const mockRecipe: Recipe = {
 describe("RecipeCard", () => {
   it("displays the recipe title", () => {
     render(<RecipeCard recipe={mockRecipe} />);
-    expect(screen.getByText(mockRecipe.title)).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: mockRecipe.title }),
+    ).toHaveClass("text-2xl", "leading-8", "font-semibold");
+  });
+
+  it("fills the available card height with a flex column and non-shrinking image", () => {
+    render(<RecipeCard recipe={mockRecipe} />);
+
+    const article = screen.getByRole("article");
+    expect(article).toHaveClass("h-full");
+    expect(article.firstElementChild).toHaveClass("flex", "h-full", "flex-col");
+    expect(screen.getByRole("img").parentElement).toHaveClass("shrink-0");
+  });
+
+  it("uses a padded text column that fills remaining card space", () => {
+    render(<RecipeCard recipe={mockRecipe} />);
+
+    const textContainer = screen.getByRole("heading", {
+      level: 2,
+    }).parentElement;
+    expect(textContainer).toHaveClass(
+      "flex",
+      "flex-1",
+      "flex-col",
+      "gap-4",
+      "p-lg",
+    );
+    expect(textContainer).not.toHaveClass("m-3");
+    expect(screen.getByText(mockRecipe.description).parentElement).toBe(
+      textContainer,
+    );
+  });
+
+  it("keeps wrapping metadata at the bottom inside the text column", () => {
+    render(<RecipeCard recipe={mockRecipe} />);
+
+    const textContainer = screen.getByRole("heading", {
+      level: 2,
+    }).parentElement;
+    const metadata = screen.getByText("30 min").parentElement;
+    expect(metadata?.parentElement).toBe(textContainer);
+    expect(textContainer?.lastElementChild).toBe(metadata);
+    expect(metadata).toHaveClass(
+      "mt-auto",
+      "flex",
+      "flex-wrap",
+      "gap-2",
+      "pt-xl",
+    );
+    for (const obsoleteClass of ["mb-2", "gap-1.5", "pt-3", "sm:gap-3"]) {
+      expect(metadata).not.toHaveClass(obsoleteClass);
+    }
+    expect(screen.getByText("2 servings").parentElement).toBe(metadata);
+    expect(screen.getByText(mockRecipe.difficulty).parentElement).toBe(
+      metadata,
+    );
   });
 
   it("displays the recipe description", () => {
@@ -95,6 +150,39 @@ describe("RecipeCard", () => {
   it("displays a fallback image when the recipe image URL is missing", () => {
     render(<RecipeCard recipe={recipeWithoutImage} />);
     expect(screen.getByRole("img")).toHaveAttribute(
+      "src",
+      expect.stringContaining(
+        encodeURIComponent("/images/fallback-image.webp"),
+      ),
+    );
+  });
+
+  it("displays the fallback image when the recipe has no image", () => {
+    const recipeWithNullImage = {
+      ...mockRecipe,
+      image: null,
+    } as unknown as Recipe;
+
+    render(<RecipeCard recipe={recipeWithNullImage} />);
+    expect(screen.getByRole("img")).toHaveAttribute(
+      "src",
+      expect.stringContaining(
+        encodeURIComponent("/images/fallback-image.webp"),
+      ),
+    );
+  });
+
+  it("switches to the fallback image when the recipe image fails to load", () => {
+    render(<RecipeCard recipe={mockRecipe} />);
+    const image = screen.getByAltText(mockRecipe.image.alt);
+    expect(image).toHaveAttribute(
+      "src",
+      expect.stringContaining(encodeURIComponent(mockRecipe.image.url)),
+    );
+
+    fireEvent.error(image);
+
+    expect(screen.getByAltText(mockRecipe.image.alt)).toHaveAttribute(
       "src",
       expect.stringContaining(
         encodeURIComponent("/images/fallback-image.webp"),
