@@ -484,6 +484,42 @@ describe("Pantry API", () => {
     });
   });
 
+  it("preserves additional POST response metadata", async () => {
+    const body = {
+      data: item,
+      meta: {
+        requestId: "test-request",
+        extra: true,
+      },
+    };
+
+    mockFetch.mockResolvedValue(Response.json(body, { status: 201 }));
+
+    const result = await createPantryItem(credentials, input);
+
+    expect(result).toEqual(body);
+    expect(result.meta.requestId).toBe("test-request");
+  });
+
+  it("preserves additional PUT response metadata", async () => {
+    const body = {
+      data: { ...item, quantity: 5 },
+      meta: {
+        requestId: "test-update",
+        extra: true,
+      },
+    };
+
+    mockFetch.mockResolvedValue(Response.json(body));
+
+    const result = await updatePantryItem(credentials, item.id, {
+      quantity: 5,
+    });
+
+    expect(result).toEqual(body);
+    expect(result.meta.requestId).toBe("test-update");
+  });
+
   it("accepts additive response fields and zero-count pagination", async () => {
     const empty = {
       data: [],
