@@ -78,7 +78,7 @@ export interface ApiAuth {
 export class FavoritesApiError extends Error {
   constructor(
     message: string,
-    readonly status: number,
+    public status: number,
   ) {
     super(message);
     this.name = "FavoritesApiError";

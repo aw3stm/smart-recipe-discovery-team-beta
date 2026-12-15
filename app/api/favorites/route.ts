@@ -50,14 +50,17 @@ export async function POST(request: NextRequest) {
 }
 
 async function readRecipeId(request: NextRequest): Promise<string | null> {
-  try {
-    const body = await request.json();
-    const recipeId = body?.recipeId;
+  const body: unknown = await request.json().catch(() => null);
 
-    return typeof recipeId === "string" && UUID_PATTERN.test(recipeId)
-      ? recipeId
-      : null;
-  } catch {
+  if (
+    typeof body !== "object" ||
+    body === null ||
+    !("recipeId" in body) ||
+    typeof body.recipeId !== "string" ||
+    !UUID_PATTERN.test(body.recipeId)
+  ) {
     return null;
   }
+
+  return body.recipeId;
 }

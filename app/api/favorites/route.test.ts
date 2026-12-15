@@ -125,6 +125,8 @@ describe("POST /api/favorites", () => {
     ["not JSON", "not json"],
     ["missing recipeId", JSON.stringify({})],
     ["not a UUID", JSON.stringify({ recipeId: "abc" })],
+    ["null", "null"],
+    ["a number recipeId", JSON.stringify({ recipeId: 1 })],
   ])("returns 400 when the body is %s", async (_case, body) => {
     const mockFetch = vi.fn();
     vi.stubGlobal("fetch", mockFetch);
