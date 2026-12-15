@@ -2,6 +2,7 @@ import "server-only";
 import type {
   CreatePantryItemData,
   PantryCredentials,
+  PantryItem,
   PantryItemResponse,
   PantryItemsResponse,
   PantryListOptions,
@@ -120,8 +121,40 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function hasItemIdentity(value: unknown): boolean {
-  return isObject(value) && typeof value.id === "string" && !!value.id.trim();
+function isNullableMedia(value: unknown): boolean {
+  return (
+    value === null ||
+    (isObject(value) &&
+      typeof value.url === "string" &&
+      typeof value.alt === "string")
+  );
+}
+
+function isPantryOwner(value: unknown): boolean {
+  return (
+    isObject(value) &&
+    typeof value.name === "string" &&
+    typeof value.email === "string" &&
+    (value.bio === null || typeof value.bio === "string") &&
+    isNullableMedia(value.avatar) &&
+    isNullableMedia(value.banner)
+  );
+}
+
+function isPantryItem(value: unknown): value is PantryItem {
+  return (
+    isObject(value) &&
+    typeof value.id === "string" &&
+    !!value.id.trim() &&
+    typeof value.name === "string" &&
+    typeof value.quantity === "number" &&
+    Number.isFinite(value.quantity) &&
+    typeof value.unit === "string" &&
+    typeof value.category === "string" &&
+    typeof value.created === "string" &&
+    typeof value.updated === "string" &&
+    isPantryOwner(value.owner)
+  );
 }
 
 function isIntegerAtLeast(value: unknown, minimum: number): boolean {
@@ -160,14 +193,14 @@ async function readJson(
     if (layout === "list") {
       if (
         !Array.isArray(result.data) ||
-        !result.data.every(hasItemIdentity) ||
+        !result.data.every(isPantryItem) ||
         !hasPaginationMeta(result.meta)
       )
         throw new Error();
-    } else if (!hasItemIdentity(result.data)) {
+    } else if (!isPantryItem(result.data)) {
       throw new Error();
     }
-    // Envelope and identity checks only; full item fields remain a documented API contract.
+    // Validate required response fields while tolerating additive API properties.
     return result as unknown as PantryItemsResponse | PantryItemResponse;
   } catch {
     throw new PantryApiError(

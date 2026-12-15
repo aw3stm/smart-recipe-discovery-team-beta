@@ -354,6 +354,136 @@ describe("Pantry API", () => {
     ).rejects.toMatchObject({ kind: "response", status: 201 });
   });
 
+  describe.each([
+    {
+      method: "GET",
+      status: 200,
+      invoke: () => getPantryItems(credentials),
+    },
+    {
+      method: "POST",
+      status: 201,
+      invoke: () => createPantryItem(credentials, input),
+    },
+    {
+      method: "PUT",
+      status: 200,
+      invoke: () => updatePantryItem(credentials, item.id, { quantity: 5 }),
+    },
+  ])("$method response item validation", ({ method, status, invoke }) => {
+    it("accepts a valid item with populated owner fields", async () => {
+      const populatedItem: PantryItem = {
+        ...item,
+        quantity: 1.5,
+        owner: {
+          ...item.owner,
+          bio: "Recipe enthusiast",
+          avatar: {
+            url: "https://example.com/avatar.webp",
+            alt: "Profile avatar",
+          },
+          banner: {
+            url: "https://example.com/banner.webp",
+            alt: "Profile banner",
+          },
+        },
+      };
+
+      const body =
+        method === "GET"
+          ? { data: [populatedItem], meta: page.meta }
+          : { data: populatedItem, meta: {} };
+
+      mockFetch.mockResolvedValue(Response.json(body, { status }));
+
+      await expect(invoke()).resolves.toEqual(body);
+    });
+
+    it.each([
+      {
+        label: "Ole's reproduced malformed item",
+        data: { id: "item-1", quantity: "2" },
+      },
+      {
+        label: "missing name",
+        data: { ...item, name: undefined },
+      },
+      {
+        label: "string quantity",
+        data: { ...item, quantity: "2" },
+      },
+      {
+        label: "null quantity",
+        data: { ...item, quantity: null },
+      },
+      {
+        label: "invalid unit",
+        data: { ...item, unit: 2 },
+      },
+      {
+        label: "invalid category",
+        data: { ...item, category: null },
+      },
+      {
+        label: "missing creation timestamp",
+        data: { ...item, created: undefined },
+      },
+      {
+        label: "invalid update timestamp type",
+        data: { ...item, updated: 123 },
+      },
+      {
+        label: "missing owner",
+        data: { ...item, owner: undefined },
+      },
+      {
+        label: "invalid owner name",
+        data: { ...item, owner: { ...item.owner, name: null } },
+      },
+      {
+        label: "invalid owner email",
+        data: { ...item, owner: { ...item.owner, email: 123 } },
+      },
+      {
+        label: "invalid owner bio",
+        data: { ...item, owner: { ...item.owner, bio: false } },
+      },
+      {
+        label: "malformed avatar",
+        data: {
+          ...item,
+          owner: { ...item.owner, avatar: { url: "image.webp" } },
+        },
+      },
+      {
+        label: "malformed banner",
+        data: {
+          ...item,
+          owner: {
+            ...item.owner,
+            banner: { url: "image.webp", alt: 123 },
+          },
+        },
+      },
+    ])("rejects $label", async ({ data }) => {
+      const body =
+        method === "GET"
+          ? { data: [data], meta: page.meta }
+          : { data, meta: {} };
+
+      mockFetch.mockResolvedValue(Response.json(body, { status }));
+
+      const result = invoke();
+
+      await expect(result).rejects.toBeInstanceOf(PantryApiError);
+      await expect(result).rejects.toMatchObject({
+        kind: "response",
+        status,
+        message: "Invalid pantry API response.",
+      });
+    });
+  });
+
   it("accepts additive response fields and zero-count pagination", async () => {
     const empty = {
       data: [],
