@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
-import { GET } from "./route";
+import { GET, POST } from "./route";
 
 const FAVORITES_API = "https://v2.api.noroff.dev/recipe-book/favorites";
 const RECIPE_ID = "00000000-0000-4000-8000-000000000001";
@@ -76,6 +76,78 @@ describe("GET /api/favorites", () => {
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({
       message: "Could not load favorites. Please try again.",
+    });
+  });
+});
+
+function postRequest(body: string, cookie = "accessToken=token-123") {
+  return new NextRequest("http://localhost/api/favorites", {
+    method: "POST",
+    headers: { cookie, "Content-Type": "application/json" },
+    body,
+  });
+}
+
+describe("POST /api/favorites", () => {
+  it("adds the recipe to the logged-in user's favorites", async () => {
+    const mockFetch = vi.fn().mockResolvedValue({ ok: true, status: 201 });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await POST(
+      postRequest(JSON.stringify({ recipeId: RECIPE_ID })),
+    );
+
+    expect(response.status).toBe(204);
+    expect(mockFetch).toHaveBeenCalledWith(FAVORITES_API, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer token-123",
+        "X-Noroff-API-Key": "key-456",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ recipeId: RECIPE_ID }),
+    });
+  });
+
+  it("returns 401 without calling the API when not logged in", async () => {
+    const mockFetch = vi.fn();
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await POST(
+      postRequest(JSON.stringify({ recipeId: RECIPE_ID }), ""),
+    );
+
+    expect(response.status).toBe(401);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["not JSON", "not json"],
+    ["missing recipeId", JSON.stringify({})],
+    ["not a UUID", JSON.stringify({ recipeId: "abc" })],
+  ])("returns 400 when the body is %s", async (_case, body) => {
+    const mockFetch = vi.fn();
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await POST(postRequest(body));
+
+    expect(response.status).toBe(400);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("returns 502 when the favorites API fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: false, status: 503 }),
+    );
+
+    const response = await POST(
+      postRequest(JSON.stringify({ recipeId: RECIPE_ID })),
+    );
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({
+      message: "Could not save favorite. Please try again.",
     });
   });
 });

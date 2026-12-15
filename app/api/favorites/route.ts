@@ -1,24 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getFavorites } from "@/lib/api";
+import { addFavorite, getFavorites, UUID_PATTERN } from "@/lib/api";
+import { favoritesAuth } from "./auth";
 
 export async function GET(request: NextRequest) {
-  const accessToken = request.cookies.get("accessToken")?.value;
+  const auth = favoritesAuth(request);
 
-  if (!accessToken) {
-    return NextResponse.json({ message: "Not logged in." }, { status: 401 });
-  }
-
-  const apiKey = process.env.NOROFF_API_KEY;
-
-  if (!apiKey) {
-    return NextResponse.json(
-      { message: "Favorites are not configured." },
-      { status: 500 },
-    );
+  if (auth instanceof NextResponse) {
+    return auth;
   }
 
   try {
-    const recipes = await getFavorites({ accessToken, apiKey });
+    const recipes = await getFavorites(auth);
 
     return NextResponse.json({ data: recipes });
   } catch {
@@ -26,5 +18,46 @@ export async function GET(request: NextRequest) {
       { message: "Could not load favorites. Please try again." },
       { status: 502 },
     );
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const auth = favoritesAuth(request);
+
+  if (auth instanceof NextResponse) {
+    return auth;
+  }
+
+  const recipeId = await readRecipeId(request);
+
+  if (!recipeId) {
+    return NextResponse.json(
+      { message: "A valid recipeId is required." },
+      { status: 400 },
+    );
+  }
+
+  try {
+    await addFavorite(recipeId, auth);
+
+    return new NextResponse(null, { status: 204 });
+  } catch {
+    return NextResponse.json(
+      { message: "Could not save favorite. Please try again." },
+      { status: 502 },
+    );
+  }
+}
+
+async function readRecipeId(request: NextRequest): Promise<string | null> {
+  try {
+    const body = await request.json();
+    const recipeId = body?.recipeId;
+
+    return typeof recipeId === "string" && UUID_PATTERN.test(recipeId)
+      ? recipeId
+      : null;
+  } catch {
+    return null;
   }
 }

@@ -8,7 +8,7 @@ import type {
 const BASE_API = "https://v2.api.noroff.dev/recipe-book/recipes";
 // This validates the canonical UUID string format without introducing an additional dependency.
 
-const UUID_PATTERN =
+export const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export class RecipeNotFoundError extends Error {
