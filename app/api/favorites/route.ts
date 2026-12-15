@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { addFavorite, getFavorites, UUID_PATTERN } from "@/lib/api";
-import { favoritesAuth } from "./auth";
+import { favoritesAuth, favoritesFailure } from "./auth";
 
 export async function GET(request: NextRequest) {
   const auth = favoritesAuth(request);
@@ -41,10 +41,10 @@ export async function POST(request: NextRequest) {
     await addFavorite(recipeId, auth);
 
     return new NextResponse(null, { status: 204 });
-  } catch {
-    return NextResponse.json(
-      { message: "Could not save favorite. Please try again." },
-      { status: 502 },
+  } catch (error) {
+    return favoritesFailure(
+      error,
+      "Could not save favorite. Please try again.",
     );
   }
 }

@@ -135,6 +135,32 @@ describe("POST /api/favorites", () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
+  it("returns 500 when the API key is not configured", async () => {
+    vi.stubEnv("NOROFF_API_KEY", "");
+    const mockFetch = vi.fn();
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await POST(
+      postRequest(JSON.stringify({ recipeId: RECIPE_ID })),
+    );
+
+    expect(response.status).toBe(500);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("returns 401 when the API rejects the login", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: false, status: 401 }),
+    );
+
+    const response = await POST(
+      postRequest(JSON.stringify({ recipeId: RECIPE_ID })),
+    );
+
+    expect(response.status).toBe(401);
+  });
+
   it("returns 502 when the favorites API fails", async () => {
     vi.stubGlobal(
       "fetch",

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { removeFavorite, UUID_PATTERN } from "@/lib/api";
-import { favoritesAuth } from "../auth";
+import { favoritesAuth, favoritesFailure } from "../auth";
 
 export async function DELETE(
   request: NextRequest,
@@ -25,10 +25,10 @@ export async function DELETE(
     await removeFavorite(recipeId, auth);
 
     return new NextResponse(null, { status: 204 });
-  } catch {
-    return NextResponse.json(
-      { message: "Could not remove favorite. Please try again." },
-      { status: 502 },
+  } catch (error) {
+    return favoritesFailure(
+      error,
+      "Could not remove favorite. Please try again.",
     );
   }
 }

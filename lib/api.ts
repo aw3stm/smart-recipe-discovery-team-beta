@@ -75,6 +75,16 @@ export interface ApiAuth {
   apiKey: string;
 }
 
+export class FavoritesApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "FavoritesApiError";
+  }
+}
+
 function authHeaders({ accessToken, apiKey }: ApiAuth) {
   return {
     Authorization: `Bearer ${accessToken}`,
@@ -119,7 +129,10 @@ export async function addFavorite(
   });
 
   if (!response.ok && response.status !== 409) {
-    throw new Error(`Failed to add favorite ${recipeId}: ${response.status}`);
+    throw new FavoritesApiError(
+      `Failed to add favorite ${recipeId}: ${response.status}`,
+      response.status,
+    );
   }
 }
 
@@ -136,9 +149,10 @@ export async function removeFavorite(
     headers: authHeaders(auth),
   });
 
-  if (!response.ok) {
-    throw new Error(
+  if (!response.ok && response.status !== 404) {
+    throw new FavoritesApiError(
       `Failed to remove favorite ${recipeId}: ${response.status}`,
+      response.status,
     );
   }
 }

@@ -60,6 +60,28 @@ describe("DELETE /api/favorites/[recipeId]", () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
+  it("returns 204 when the recipe was not a favorite", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: false, status: 404 }),
+    );
+
+    const response = await remove(RECIPE_ID);
+
+    expect(response.status).toBe(204);
+  });
+
+  it("returns 401 when the API rejects the login", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: false, status: 403 }),
+    );
+
+    const response = await remove(RECIPE_ID);
+
+    expect(response.status).toBe(401);
+  });
+
   it("returns 502 when the favorites API fails", async () => {
     vi.stubGlobal(
       "fetch",

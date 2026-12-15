@@ -139,14 +139,23 @@ describe("Favorites API service", () => {
     });
   });
 
-  it("throws when removing a favorite fails", async () => {
+  it("treats a recipe that is not a favorite (404) as removed", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({ ok: false, status: 404 }),
     );
 
+    await expect(removeFavorite(RECIPE_ID, auth)).resolves.toBeUndefined();
+  });
+
+  it("throws when removing a favorite fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: false, status: 503 }),
+    );
+
     await expect(removeFavorite(RECIPE_ID, auth)).rejects.toThrow(
-      `Failed to remove favorite ${RECIPE_ID}: 404`,
+      `Failed to remove favorite ${RECIPE_ID}: 503`,
     );
   });
 });

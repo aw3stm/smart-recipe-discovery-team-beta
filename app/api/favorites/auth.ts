@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import type { ApiAuth } from "@/lib/api";
+import { FavoritesApiError, type ApiAuth } from "@/lib/api";
 
 export function favoritesAuth(request: NextRequest): ApiAuth | NextResponse {
   const accessToken = request.cookies.get("accessToken")?.value;
@@ -18,4 +18,15 @@ export function favoritesAuth(request: NextRequest): ApiAuth | NextResponse {
   }
 
   return { accessToken, apiKey };
+}
+
+export function favoritesFailure(error: unknown, message: string) {
+  if (
+    error instanceof FavoritesApiError &&
+    (error.status === 401 || error.status === 403)
+  ) {
+    return NextResponse.json({ message: "Not logged in." }, { status: 401 });
+  }
+
+  return NextResponse.json({ message }, { status: 502 });
 }
