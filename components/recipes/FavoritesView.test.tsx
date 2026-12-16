@@ -2,6 +2,9 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { AuthProvider } from "@/context/AuthContext";
+import { FavoritesProvider } from "@/context/FavoritesContext";
 import type { Recipe } from "@/types/Recipe";
 import { getFavorites, saveFavorites } from "@/lib/favorites";
 import FavoritesView from "./FavoritesView";
@@ -51,6 +54,14 @@ const recipes: Recipe[] = [
   },
 ];
 
+function wrapper({ children }: { children: ReactNode }) {
+  return (
+    <AuthProvider>
+      <FavoritesProvider>{children}</FavoritesProvider>
+    </AuthProvider>
+  );
+}
+
 describe("FavoritesView", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -62,7 +73,7 @@ describe("FavoritesView", () => {
   });
 
   it("displays an empty state with a link to browse recipes", () => {
-    render(<FavoritesView recipes={recipes} />);
+    render(<FavoritesView recipes={recipes} />, { wrapper });
 
     expect(screen.getByText("No favorites yet")).toBeInTheDocument();
 
@@ -76,7 +87,7 @@ describe("FavoritesView", () => {
   it("displays only saved recipes", () => {
     saveFavorites(["recipe-1", "recipe-2"]);
 
-    render(<FavoritesView recipes={recipes} />);
+    render(<FavoritesView recipes={recipes} />, { wrapper });
 
     expect(screen.getAllByRole("article")).toHaveLength(2);
 
@@ -96,7 +107,7 @@ describe("FavoritesView", () => {
   it("immediately removes a recipe when it is unfavorited", () => {
     saveFavorites(["recipe-1", "recipe-2"]);
 
-    render(<FavoritesView recipes={recipes} />);
+    render(<FavoritesView recipes={recipes} />, { wrapper });
 
     fireEvent.click(
       screen.getByRole("button", { name: "Favorite Margherita Pizza" }),
@@ -116,7 +127,7 @@ describe("FavoritesView", () => {
   it("displays the empty state after removing the last favorite", () => {
     saveFavorites(["recipe-1"]);
 
-    render(<FavoritesView recipes={recipes} />);
+    render(<FavoritesView recipes={recipes} />, { wrapper });
 
     fireEvent.click(
       screen.getByRole("button", { name: "Favorite Margherita Pizza" }),
@@ -134,11 +145,13 @@ describe("FavoritesView", () => {
   it("restores saved recipes after remounting", () => {
     saveFavorites(["recipe-1"]);
 
-    const { unmount } = render(<FavoritesView recipes={recipes} />);
+    const { unmount } = render(<FavoritesView recipes={recipes} />, {
+      wrapper,
+    });
 
     unmount();
 
-    render(<FavoritesView recipes={recipes} />);
+    render(<FavoritesView recipes={recipes} />, { wrapper });
 
     expect(
       screen.getByRole("link", { name: "Margherita Pizza" }),
@@ -152,7 +165,7 @@ describe("FavoritesView", () => {
   it("synchronizes when favorites change in another tab", () => {
     saveFavorites(["recipe-1"]);
 
-    render(<FavoritesView recipes={recipes} />);
+    render(<FavoritesView recipes={recipes} />, { wrapper });
 
     saveFavorites(["recipe-2"]);
 
@@ -172,7 +185,7 @@ describe("FavoritesView", () => {
       throw new Error("Storage unavailable");
     });
 
-    render(<FavoritesView recipes={recipes} />);
+    render(<FavoritesView recipes={recipes} />, { wrapper });
 
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Could not load favorites. Please try again.",
@@ -192,7 +205,7 @@ describe("FavoritesView", () => {
         throw new Error("Storage unavailable");
       });
 
-    render(<FavoritesView recipes={recipes} />);
+    render(<FavoritesView recipes={recipes} />, { wrapper });
 
     expect(screen.getByRole("alert")).toBeInTheDocument();
 
@@ -210,7 +223,7 @@ describe("FavoritesView", () => {
   it("handles unavailable recipes without deleting saved IDs", () => {
     saveFavorites(["missing-recipe"]);
 
-    render(<FavoritesView recipes={recipes} />);
+    render(<FavoritesView recipes={recipes} />, { wrapper });
 
     expect(
       screen.getByText("Your saved recipes are currently unavailable."),
@@ -220,14 +233,14 @@ describe("FavoritesView", () => {
     expect(getFavorites()).toEqual(["missing-recipe"]);
   });
 
-  it("preserves saved recipes when removal fails", () => {
+  it("preserves saved recipes when removal fails", async () => {
     saveFavorites(["recipe-1"]);
 
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("Storage unavailable");
     });
 
-    render(<FavoritesView recipes={recipes} />);
+    render(<FavoritesView recipes={recipes} />, { wrapper });
 
     fireEvent.click(
       screen.getByRole("button", { name: "Favorite Margherita Pizza" }),
@@ -239,7 +252,7 @@ describe("FavoritesView", () => {
 
     expect(getFavorites()).toEqual(["recipe-1"]);
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    expect(await screen.findByRole("alert")).toHaveTextContent(
       "Could not update favorites. Please try again.",
     );
   });

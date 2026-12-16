@@ -2,6 +2,9 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { AuthProvider } from "@/context/AuthContext";
+import { FavoritesProvider } from "@/context/FavoritesContext";
 import { getAllRecipes } from "@/lib/api";
 import type { Recipe } from "@/types/Recipe";
 import Home from "./page";
@@ -47,6 +50,14 @@ const mockRecipe: Recipe = {
   updated: "2026-11-01T00:00:00Z",
 };
 
+function wrapper({ children }: { children: ReactNode }) {
+  return (
+    <AuthProvider>
+      <FavoritesProvider>{children}</FavoritesProvider>
+    </AuthProvider>
+  );
+}
+
 describe("Home page", () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -63,7 +74,7 @@ describe("Home page", () => {
       },
     ]);
 
-    render(await Home());
+    render(await Home(), { wrapper });
 
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getAllByRole("article")).toHaveLength(2);
@@ -81,7 +92,7 @@ describe("Home page", () => {
   });
 
   it("renders the FlavorCraft heading", async () => {
-    render(await Home());
+    render(await Home(), { wrapper });
 
     expect(
       screen.getByRole("heading", {
@@ -92,13 +103,13 @@ describe("Home page", () => {
   });
 
   it("fetches recipes using the API service", async () => {
-    render(await Home());
+    render(await Home(), { wrapper });
 
     expect(getAllRecipes).toHaveBeenCalledTimes(1);
   });
 
   it("displays an empty state when no recipes are available", async () => {
-    render(await Home());
+    render(await Home(), { wrapper });
 
     expect(screen.getByText("No recipes available.")).toBeInTheDocument();
   });

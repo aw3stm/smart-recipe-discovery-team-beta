@@ -2,6 +2,9 @@
 
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { AuthProvider } from "@/context/AuthContext";
+import { FavoritesProvider } from "@/context/FavoritesContext";
 import RecipeCard from "./RecipeCard";
 import type { Recipe } from "@/types/Recipe";
 
@@ -43,16 +46,24 @@ const mockRecipe: Recipe = {
   updated: "2026-11-26",
 };
 
+function wrapper({ children }: { children: ReactNode }) {
+  return (
+    <AuthProvider>
+      <FavoritesProvider>{children}</FavoritesProvider>
+    </AuthProvider>
+  );
+}
+
 describe("RecipeCard", () => {
   it("displays the recipe title", () => {
-    render(<RecipeCard recipe={mockRecipe} />);
+    render(<RecipeCard recipe={mockRecipe} />, { wrapper });
     expect(
       screen.getByRole("heading", { level: 2, name: mockRecipe.title }),
     ).toHaveClass("text-2xl", "leading-8", "font-semibold");
   });
 
   it("fills the available card height with a flex column and non-shrinking image", () => {
-    render(<RecipeCard recipe={mockRecipe} />);
+    render(<RecipeCard recipe={mockRecipe} />, { wrapper });
 
     const article = screen.getByRole("article");
     expect(article).toHaveClass("h-full");
@@ -61,7 +72,7 @@ describe("RecipeCard", () => {
   });
 
   it("uses a padded text column that fills remaining card space", () => {
-    render(<RecipeCard recipe={mockRecipe} />);
+    render(<RecipeCard recipe={mockRecipe} />, { wrapper });
 
     const textContainer = screen.getByRole("heading", {
       level: 2,
@@ -80,7 +91,7 @@ describe("RecipeCard", () => {
   });
 
   it("keeps wrapping metadata at the bottom inside the text column", () => {
-    render(<RecipeCard recipe={mockRecipe} />);
+    render(<RecipeCard recipe={mockRecipe} />, { wrapper });
 
     const textContainer = screen.getByRole("heading", {
       level: 2,
@@ -105,37 +116,37 @@ describe("RecipeCard", () => {
   });
 
   it("displays the recipe description", () => {
-    render(<RecipeCard recipe={mockRecipe} />);
+    render(<RecipeCard recipe={mockRecipe} />, { wrapper });
     expect(screen.getByText(mockRecipe.description)).toBeInTheDocument();
   });
 
   it("displays the recipe category", () => {
-    render(<RecipeCard recipe={mockRecipe} />);
+    render(<RecipeCard recipe={mockRecipe} />, { wrapper });
     expect(screen.getByText(mockRecipe.category)).toBeInTheDocument();
   });
 
   it("displays the total recipe time", () => {
-    render(<RecipeCard recipe={mockRecipe} />);
+    render(<RecipeCard recipe={mockRecipe} />, { wrapper });
     expect(screen.getByText("30 min")).toBeInTheDocument();
   });
 
   it("displays the number of servings", () => {
-    render(<RecipeCard recipe={mockRecipe} />);
+    render(<RecipeCard recipe={mockRecipe} />, { wrapper });
     expect(screen.getByText("2 servings")).toBeInTheDocument();
   });
 
   it("displays the recipe difficulty", () => {
-    render(<RecipeCard recipe={mockRecipe} />);
+    render(<RecipeCard recipe={mockRecipe} />, { wrapper });
     expect(screen.getByText(mockRecipe.difficulty)).toBeInTheDocument();
   });
 
   it("displays the recipe image with meaningful alt text", () => {
-    render(<RecipeCard recipe={mockRecipe} />);
+    render(<RecipeCard recipe={mockRecipe} />, { wrapper });
     expect(screen.getByAltText(mockRecipe.image.alt)).toBeInTheDocument();
   });
 
   it("links to the correct recipe details page", () => {
-    render(<RecipeCard recipe={mockRecipe} />);
+    render(<RecipeCard recipe={mockRecipe} />, { wrapper });
     expect(screen.getByRole("link")).toHaveAttribute("href", "/recipes/1");
   });
 
@@ -148,7 +159,7 @@ describe("RecipeCard", () => {
   };
 
   it("displays a fallback image when the recipe image URL is missing", () => {
-    render(<RecipeCard recipe={recipeWithoutImage} />);
+    render(<RecipeCard recipe={recipeWithoutImage} />, { wrapper });
     expect(screen.getByRole("img")).toHaveAttribute(
       "src",
       expect.stringContaining(
@@ -163,7 +174,7 @@ describe("RecipeCard", () => {
       image: null,
     } as unknown as Recipe;
 
-    render(<RecipeCard recipe={recipeWithNullImage} />);
+    render(<RecipeCard recipe={recipeWithNullImage} />, { wrapper });
     expect(screen.getByRole("img")).toHaveAttribute(
       "src",
       expect.stringContaining(
@@ -173,7 +184,7 @@ describe("RecipeCard", () => {
   });
 
   it("switches to the fallback image when the recipe image fails to load", () => {
-    render(<RecipeCard recipe={mockRecipe} />);
+    render(<RecipeCard recipe={mockRecipe} />, { wrapper });
     const image = screen.getByAltText(mockRecipe.image.alt);
     expect(image).toHaveAttribute(
       "src",

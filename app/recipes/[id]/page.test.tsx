@@ -2,6 +2,9 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { AuthProvider } from "@/context/AuthContext";
+import { FavoritesProvider } from "@/context/FavoritesContext";
 import { notFound } from "next/navigation";
 import { getSingularRecipe, RecipeNotFoundError } from "@/lib/api";
 import type { Recipe } from "@/types/Recipe";
@@ -58,6 +61,14 @@ function createProps(id: string = VALID_RECIPE_ID) {
   };
 }
 
+function wrapper({ children }: { children: ReactNode }) {
+  return (
+    <AuthProvider>
+      <FavoritesProvider>{children}</FavoritesProvider>
+    </AuthProvider>
+  );
+}
+
 describe("Recipe detail page", () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -70,7 +81,7 @@ describe("Recipe detail page", () => {
   });
 
   it("renders the requested recipe detail", async () => {
-    render(await RecipePage(createProps()));
+    render(await RecipePage(createProps()), { wrapper });
 
     expect(
       screen.getByRole("region", { name: "Ingredients" }),
