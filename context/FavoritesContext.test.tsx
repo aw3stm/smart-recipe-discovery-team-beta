@@ -1,0 +1,243 @@
+// @vitest-environment jsdom
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { AuthProvider, useAuth } from "./AuthContext";
+import { FavoritesProvider, useFavorites } from "./FavoritesContext";
+import { getFavorites, saveFavorites } from "@/lib/favorites";
+
+const RECIPE_ID = "00000000-0000-4000-8000-000000000001";
+const OTHER_ID = "00000000-0000-4000-8000-000000000002";
+
+function wrapper({ children }: { children: ReactNode }) {
+  return (
+    <AuthProvider>
+      <FavoritesProvider>{children}</FavoritesProvider>
+    </AuthProvider>
+  );
+}
+
+function logIn() {
+  localStorage.setItem(
+    "flavorcraft-user",
+    JSON.stringify({ name: "TestUser", email: "test@stud.noroff.no" }),
+  );
+}
+
+function stubFavoritesRoute(saved: string[], writeStatus = 204) {
+  const mockFetch = vi.fn(async (_url: string, init?: RequestInit) => {
+    if (!init?.method) {
+      return new Response(
+        JSON.stringify({ data: saved.map((id) => ({ id, title: id })) }),
+        { status: 200 },
+      );
+    }
+
+    return new Response(null, { status: writeStatus });
+  });
+  vi.stubGlobal("fetch", mockFetch);
+
+  return mockFetch;
+}
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("useFavorites", () => {
+  it("reads favorites from localStorage when logged out", () => {
+    saveFavorites([RECIPE_ID]);
+
+    const { result } = renderHook(() => useFavorites(), { wrapper });
+
+    expect(result.current.favoriteIds).toEqual([RECIPE_ID]);
+    expect(result.current.isLoading).toBe(false);
+  });
+
+  it("saves to localStorage and not the API when logged out", async () => {
+    const mockFetch = stubFavoritesRoute([]);
+    const { result } = renderHook(() => useFavorites(), { wrapper });
+
+    let saved = false;
+    await act(async () => {
+      saved = await result.current.toggleFavorite(RECIPE_ID);
+    });
+
+    expect(saved).toBe(true);
+    expect(result.current.favoriteIds).toEqual([RECIPE_ID]);
+    expect(getFavorites()).toEqual([RECIPE_ID]);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("shows an error when localStorage cannot be read", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("Storage unavailable");
+    });
+
+    const { result } = renderHook(() => useFavorites(), { wrapper });
+
+    expect(result.current.error).toBe(
+      "Could not load favorites. Please try again.",
+    );
+  });
+
+  it("loads favorites from the account when logged in", async () => {
+    logIn();
+    saveFavorites([OTHER_ID]);
+    stubFavoritesRoute([RECIPE_ID]);
+
+    const { result } = renderHook(() => useFavorites(), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.favoriteIds).toEqual([RECIPE_ID]);
+    });
+    expect(result.current.isLoading).toBe(false);
+  });
+
+  it("shows no localStorage favorites while account favorites load", () => {
+    logIn();
+    saveFavorites([OTHER_ID]);
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));
+
+    const { result } = renderHook(() => useFavorites(), { wrapper });
+
+    expect(result.current.isLoading).toBe(true);
+    expect(result.current.favoriteIds).toEqual([]);
+  });
+
+  it("does not change favorites before account favorites have loaded", async () => {
+    logIn();
+    const mockFetch = vi.fn().mockReturnValue(new Promise(() => {}));
+    vi.stubGlobal("fetch", mockFetch);
+    const { result } = renderHook(() => useFavorites(), { wrapper });
+
+    let saved = true;
+    await act(async () => {
+      saved = await result.current.toggleFavorite(RECIPE_ID);
+    });
+
+    expect(saved).toBe(false);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes back to localStorage favorites after logout", async () => {
+    logIn();
+    saveFavorites([OTHER_ID]);
+    stubFavoritesRoute([RECIPE_ID]);
+    const { result } = renderHook(
+      () => ({ favorites: useFavorites(), auth: useAuth() }),
+      { wrapper },
+    );
+    await waitFor(() => {
+      expect(result.current.favorites.favoriteIds).toEqual([RECIPE_ID]);
+    });
+
+    await act(async () => {
+      await result.current.auth.logout();
+    });
+
+    expect(result.current.favorites.favoriteIds).toEqual([OTHER_ID]);
+  });
+
+  it("saves to the account when logged in", async () => {
+    logIn();
+    const mockFetch = stubFavoritesRoute([]);
+    const { result } = renderHook(() => useFavorites(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await act(async () => {
+      await result.current.toggleFavorite(RECIPE_ID);
+    });
+
+    expect(result.current.favoriteIds).toEqual([RECIPE_ID]);
+    expect(mockFetch).toHaveBeenCalledWith("/api/favorites", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ recipeId: RECIPE_ID }),
+    });
+    expect(getFavorites()).toEqual([]);
+  });
+
+  it("removes from the account when an account favorite is toggled", async () => {
+    logIn();
+    const mockFetch = stubFavoritesRoute([RECIPE_ID]);
+    const { result } = renderHook(() => useFavorites(), { wrapper });
+    await waitFor(() => {
+      expect(result.current.favoriteIds).toEqual([RECIPE_ID]);
+    });
+
+    await act(async () => {
+      await result.current.toggleFavorite(RECIPE_ID);
+    });
+
+    expect(result.current.favoriteIds).toEqual([]);
+    expect(mockFetch).toHaveBeenCalledWith(`/api/favorites/${RECIPE_ID}`, {
+      method: "DELETE",
+    });
+  });
+
+  it("updates the heart before the request finishes", async () => {
+    logIn();
+    stubFavoritesRoute([]);
+    const { result } = renderHook(() => useFavorites(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    let finishSave: (response: Response) => void = () => {};
+    vi.mocked(fetch).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishSave = resolve;
+      }),
+    );
+
+    let pending: Promise<boolean> = Promise.resolve(false);
+    act(() => {
+      pending = result.current.toggleFavorite(RECIPE_ID);
+    });
+
+    expect(result.current.favoriteIds).toEqual([RECIPE_ID]);
+
+    await act(async () => {
+      finishSave(new Response(null, { status: 204 }));
+      await pending;
+    });
+  });
+
+  it("reverts the heart when the account request fails", async () => {
+    logIn();
+    stubFavoritesRoute([], 500);
+    const { result } = renderHook(() => useFavorites(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    let saved = true;
+    await act(async () => {
+      saved = await result.current.toggleFavorite(RECIPE_ID);
+    });
+
+    expect(saved).toBe(false);
+    expect(result.current.favoriteIds).toEqual([]);
+  });
+
+  it("shows an error when account favorites cannot be loaded", async () => {
+    logIn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(null, { status: 500 })),
+    );
+
+    const { result } = renderHook(() => useFavorites(), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.error).toBe(
+        "Could not load favorites. Please try again.",
+      );
+    });
+    expect(result.current.isLoading).toBe(false);
+  });
+});
