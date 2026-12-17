@@ -20,7 +20,7 @@ describe("RootLayout", () => {
   it("makes the cookie banner the first keyboard stop on the page", () => {
     const html = renderToStaticMarkup(
       <RootLayout params={Promise.resolve({})}>
-        <a href="/recipes">Page content</a>
+        <button type="button">Page content</button>
       </RootLayout>,
     );
     const document = new DOMParser().parseFromString(html, "text/html");
