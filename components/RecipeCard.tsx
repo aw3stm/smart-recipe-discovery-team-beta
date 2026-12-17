@@ -9,7 +9,12 @@ import Badge from "@/components/ui/Badge";
 
 const FALLBACK_IMAGE = "/images/fallback-image.webp";
 
-function RecipeCard({ recipe }: { recipe: Recipe }) {
+interface RecipeCardProps {
+  recipe: Recipe;
+  prioritizeImage?: boolean;
+}
+
+function RecipeCard({ recipe, prioritizeImage = false }: RecipeCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const imageSrc = imageFailed
     ? FALLBACK_IMAGE
@@ -35,6 +40,8 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
             fill
             sizes="(min-width: 72rem) 22.333rem, (min-width: 64rem) calc((100vw - 5rem) / 3), (min-width: 40rem) calc((100vw - 3.5rem) / 2), calc(100vw - 2rem)"
             className="object-cover"
+            loading={prioritizeImage ? "eager" : "lazy"}
+            fetchPriority={prioritizeImage ? "high" : "auto"}
             onError={() => setImageFailed(true)}
           />
         </div>
