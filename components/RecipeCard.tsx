@@ -28,6 +28,7 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
             recipeTitle={recipe.title}
             className="absolute top-3 right-3 z-1"
           />
+
           <Image
             src={imageSrc}
             alt={recipe.image?.alt || recipe.title}

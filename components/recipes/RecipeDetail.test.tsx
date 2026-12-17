@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Recipe } from "@/types/Recipe";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -8,6 +8,14 @@ import { AuthProvider } from "@/context/AuthContext";
 import { FavoritesProvider } from "@/context/FavoritesContext";
 import { getFavorites } from "@/lib/favorites";
 import RecipeDetail from "./RecipeDetail";
+
+vi.mock("@/components/recipes/RecipeComments", () => ({
+  default: ({ recipeId }: { recipeId: string }) => (
+    <section aria-label="Comments" data-recipe-id={recipeId}>
+      <h2>Comments</h2>
+    </section>
+  ),
+}));
 
 const mockRecipe: Recipe = {
   id: "00000000-0000-4000-8000-000000000001",
@@ -224,5 +232,27 @@ describe("RecipeDetail", () => {
         name: `Favorite ${mockRecipe.title}`,
       }),
     ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("renders comments below the recipe with the correct recipe ID", () => {
+    render(<RecipeDetail recipe={mockRecipe} />);
+
+    const article = screen.getByRole("article");
+    const comments = screen.getByRole("region", {
+      name: "Comments",
+    });
+
+    expect(comments).toBeInTheDocument();
+    expect(comments).toHaveAttribute("data-recipe-id", mockRecipe.id);
+
+    expect(article.nextElementSibling).toBe(comments);
+
+    expect(
+      within(article).getByRole("region", { name: "Ingredients" }),
+    ).toBeInTheDocument();
+
+    expect(
+      within(article).getByRole("region", { name: "Instructions" }),
+    ).toBeInTheDocument();
   });
 });

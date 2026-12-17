@@ -19,6 +19,14 @@ vi.mock("next/navigation", () => ({
   notFound: vi.fn(),
 }));
 
+vi.mock("@/components/recipes/RecipeComments", () => ({
+  default: ({ recipeId }: { recipeId: string }) => (
+    <section aria-label="Comments" data-recipe-id={recipeId}>
+      <h2>Comments</h2>
+    </section>
+  ),
+}));
+
 const VALID_RECIPE_ID = "00000000-0000-4000-8000-000000000001";
 
 const NOT_FOUND_ERROR = new Error("Not found");
@@ -90,6 +98,11 @@ describe("Recipe detail page", () => {
     expect(
       screen.getByRole("region", { name: "Instructions" }),
     ).toBeInTheDocument();
+
+    expect(screen.getByRole("region", { name: "Comments" })).toHaveAttribute(
+      "data-recipe-id",
+      VALID_RECIPE_ID,
+    );
 
     expect(notFound).not.toHaveBeenCalled();
   });
