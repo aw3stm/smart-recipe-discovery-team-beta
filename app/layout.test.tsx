@@ -23,14 +23,20 @@ describe("RootLayout", () => {
         <button type="button">Page content</button>
       </RootLayout>,
     );
-    const document = new DOMParser().parseFromString(html, "text/html");
+    const page = new DOMParser().parseFromString(html, "text/html");
 
-    const firstFocusable = document.body.querySelector(FOCUSABLE);
-    const banner = document.querySelector(
+    const focusable = Array.from(page.body.querySelectorAll(FOCUSABLE));
+    const banner = page.querySelector(
       'section[aria-labelledby="cookie-banner-title"]',
+    );
+    const bannerStops = focusable.filter((element) =>
+      banner?.contains(element),
     );
 
     expect(banner).not.toBeNull();
-    expect(banner?.contains(firstFocusable ?? null)).toBe(true);
+    expect(focusable.slice(0, bannerStops.length)).toEqual(bannerStops);
+    expect(focusable[bannerStops.length]).toHaveTextContent(
+      "Skip to main content",
+    );
   });
 });
