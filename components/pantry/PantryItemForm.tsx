@@ -12,12 +12,14 @@ interface PantryItemFormProps {
   initialItem?: CreatePantryItemData;
   onSubmit: (data: CreatePantryItemData) => Promise<void>;
   onCancel?: () => void;
+  disabled?: boolean;
 }
 
 export default function PantryItemForm({
   initialItem,
   onSubmit,
   onCancel,
+  disabled = false,
 }: PantryItemFormProps) {
   const id = useId();
 
@@ -43,7 +45,7 @@ export default function PantryItemForm({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (submittingRef.current) return;
+    if (submittingRef.current || disabled) return;
 
     setError("");
 
@@ -91,7 +93,7 @@ export default function PantryItemForm({
       className="space-y-4"
     >
       <fieldset
-        disabled={isSubmitting}
+        disabled={isSubmitting || disabled}
         className="grid min-w-0 gap-4 sm:grid-cols-2"
         onChange={() => setError("")}
       >
@@ -157,7 +159,7 @@ export default function PantryItemForm({
       <div className="flex flex-wrap gap-2">
         <Button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || disabled}
           className="min-h-11 w-full sm:w-auto"
         >
           {isSubmitting ? "Saving..." : isEditing ? "Save changes" : "Add item"}
@@ -168,7 +170,7 @@ export default function PantryItemForm({
             type="button"
             variant="secondary"
             onClick={onCancel}
-            disabled={isSubmitting}
+            disabled={isSubmitting || disabled}
             className="min-h-11 w-full sm:w-auto"
           >
             Cancel

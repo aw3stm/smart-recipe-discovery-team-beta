@@ -55,6 +55,23 @@ describe("PantryItemForm", () => {
     ]);
   });
 
+  it("prevents submission when externally disabled", () => {
+    const onSubmit = vi.fn();
+
+    render(<PantryItemForm initialItem={item} onSubmit={onSubmit} disabled />);
+
+    expect(screen.getByLabelText("Ingredient name")).toBeDisabled();
+    expect(screen.getByLabelText("Quantity")).toBeDisabled();
+    expect(screen.getByLabelText("Unit")).toBeDisabled();
+    expect(screen.getByLabelText("Category")).toBeDisabled();
+
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+
+    fireEvent.submit(screen.getByRole("form", { name: "Edit pantry item" }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it("announces an empty ingredient name error", () => {
     const onSubmit = vi.fn();
 

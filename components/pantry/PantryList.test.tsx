@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { PantryListItem } from "@/types/PantryListItem";
 import PantryList from "./PantryList";
 
@@ -81,6 +87,148 @@ describe("PantryList", () => {
       expect(
         screen.queryByRole("heading", { name: category }),
       ).not.toBeInTheDocument();
+    }
+  });
+
+  it("opens an inline edit form with existing ingredient values", () => {
+    render(<PantryList items={items} onUpdate={vi.fn()} onDelete={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit Milk" }));
+
+    const form = screen.getByRole("form", {
+      name: "Edit pantry item",
+    });
+
+    expect(within(form).getByLabelText("Ingredient name")).toHaveValue("Milk");
+
+    expect(within(form).getByLabelText("Quantity")).toHaveValue(2);
+
+    expect(within(form).getByLabelText("Unit")).toHaveValue("litres");
+
+    expect(within(form).getByLabelText("Category")).toHaveValue("Dairy");
+  });
+
+  it("submits an updated ingredient with the correct ID", async () => {
+    const onUpdate = vi.fn().mockResolvedValue(undefined);
+
+    render(<PantryList items={items} onUpdate={onUpdate} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit Milk" }));
+
+    const form = screen.getByRole("form", {
+      name: "Edit pantry item",
+    });
+
+    fireEvent.change(within(form).getByLabelText("Quantity"), {
+      target: { value: "3" },
+    });
+
+    fireEvent.click(
+      within(form).getByRole("button", {
+        name: "Save changes",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(onUpdate).toHaveBeenCalledExactlyOnceWith("1", {
+        name: "Milk",
+        quantity: 3,
+        unit: "litres",
+        category: "Dairy",
+      });
+
+      expect(
+        screen.queryByRole("form", {
+          name: "Edit pantry item",
+        }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("allows inline editing to be cancelled without updating", () => {
+    const onUpdate = vi.fn();
+
+    render(<PantryList items={items} onUpdate={onUpdate} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit Milk" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(onUpdate).not.toHaveBeenCalled();
+
+    expect(
+      screen.queryByRole("form", {
+        name: "Edit pantry item",
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("requires confirmation before deleting an ingredient", async () => {
+    const onDelete = vi.fn().mockResolvedValue(undefined);
+
+    render(<PantryList items={items} onDelete={onDelete} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete Milk" }));
+
+    const confirmation = screen.getByRole("group", {
+      name: "Delete Milk confirmation",
+    });
+
+    expect(onDelete).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      within(confirmation).getByRole("button", {
+        name: "Confirm delete",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(onDelete).toHaveBeenCalledExactlyOnceWith("1");
+
+      expect(
+        screen.queryByRole("group", {
+          name: "Delete Milk confirmation",
+        }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("allows deletion to be cancelled without removing an ingredient", () => {
+    const onDelete = vi.fn();
+
+    render(<PantryList items={items} onDelete={onDelete} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete Milk" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(screen.getByText("Milk")).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole("group", {
+        name: "Delete Milk confirmation",
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("disables item actions while a mutation is in progress", () => {
+    render(
+      <PantryList items={items} onUpdate={vi.fn()} onDelete={vi.fn()} busy />,
+    );
+
+    for (const item of items) {
+      expect(
+        screen.getByRole("button", {
+          name: `Edit ${item.name}`,
+        }),
+      ).toBeDisabled();
+
+      expect(
+        screen.getByRole("button", {
+          name: `Delete ${item.name}`,
+        }),
+      ).toBeDisabled();
     }
   });
 
