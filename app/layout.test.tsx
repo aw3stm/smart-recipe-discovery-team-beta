@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
+
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { JSDOM } from "jsdom";
 import RootLayout from "./layout";
 
 vi.mock("next/font/google", () => ({
@@ -22,7 +23,7 @@ describe("RootLayout", () => {
         <a href="/recipes">Page content</a>
       </RootLayout>,
     );
-    const { document } = new JSDOM(html).window;
+    const document = new DOMParser().parseFromString(html, "text/html");
 
     const firstFocusable = document.body.querySelector(FOCUSABLE);
     const banner = document.querySelector(
