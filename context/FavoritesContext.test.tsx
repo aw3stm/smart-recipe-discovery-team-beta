@@ -166,6 +166,44 @@ describe("useFavorites", () => {
     expect(getFavorites()).toEqual([OTHER_ID]);
   });
 
+  it("drops localStorage favorites whose recipe no longer exists", async () => {
+    logIn();
+    saveFavorites([OTHER_ID]);
+    stubFavoritesRoute([RECIPE_ID], 404);
+    const { result } = renderHook(() => useFavorites(), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.favoriteIds).toEqual([RECIPE_ID]);
+    });
+    expect(getFavorites()).toEqual([]);
+  });
+
+  it("moves localStorage favorites one at a time", async () => {
+    logIn();
+    saveFavorites([RECIPE_ID, OTHER_ID]);
+    let inFlight = 0;
+    let mostInFlight = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (!init?.method) {
+          return new Response(JSON.stringify({ data: [] }), { status: 200 });
+        }
+
+        mostInFlight = Math.max(mostInFlight, ++inFlight);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        inFlight--;
+
+        return new Response(null, { status: 204 });
+      }),
+    );
+    const { result } = renderHook(() => useFavorites(), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(mostInFlight).toBe(1);
+    expect(getFavorites()).toEqual([]);
+  });
+
   it("goes back to localStorage favorites after logout", async () => {
     logIn();
     stubFavoritesRoute([RECIPE_ID]);

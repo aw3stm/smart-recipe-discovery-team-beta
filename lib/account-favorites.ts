@@ -91,9 +91,20 @@ export async function moveLocalFavoritesToAccount(): Promise<void> {
     return;
   }
 
-  const results = await Promise.allSettled(ids.map(saveAccountFavorite));
+  const moved: string[] = [];
 
-  const moved = ids.filter((_, index) => results[index].status === "fulfilled");
+  // One at a time, so a long local list does not hit the API rate limit.
+  for (const id of ids) {
+    try {
+      await saveAccountFavorite(id);
+      moved.push(id);
+    } catch (error) {
+      // A recipe that no longer exists can never move, so stop retrying it.
+      if (error instanceof FavoritesApiError && error.status === 404) {
+        moved.push(id);
+      }
+    }
+  }
 
   const current = getFavorites();
 
