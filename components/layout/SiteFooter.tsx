@@ -1,3 +1,6 @@
+import Link from "next/link";
+import CookieSettingsButton from "@/components/consent/CookieSettingsButton";
+
 export default function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-[#D9D9D9] bg-white">
@@ -11,6 +14,17 @@ export default function SiteFooter() {
           >
             Noroff Recipe Book API
           </a>
+        </p>
+
+        <CookieSettingsButton />
+
+        <p>
+          <Link
+            href="/cookie-policy"
+            className="underline focus-visible:rounded focus-visible:ring-2 focus-visible:ring-black focus-visible:outline-none"
+          >
+            Cookie Policy
+          </Link>
         </p>
       </div>
     </footer>
