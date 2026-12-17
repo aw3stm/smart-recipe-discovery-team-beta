@@ -6,9 +6,16 @@ import type { ReactNode } from "react";
 import { AuthProvider, useAuth } from "./AuthContext";
 import { FavoritesProvider, useFavorites } from "./FavoritesContext";
 import { getFavorites, saveFavorites } from "@/lib/favorites";
+import type { AuthUser } from "@/types/AuthUser";
 
 const RECIPE_ID = "00000000-0000-4000-8000-000000000001";
 const OTHER_ID = "00000000-0000-4000-8000-000000000002";
+const USER: AuthUser = {
+  name: "TestUser",
+  email: "test@stud.noroff.no",
+  avatar: { url: "", alt: "" },
+  banner: { url: "", alt: "" },
+};
 
 function wrapper({ children }: { children: ReactNode }) {
   return (
@@ -19,10 +26,7 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 function logIn() {
-  localStorage.setItem(
-    "flavorcraft-user",
-    JSON.stringify({ name: "TestUser", email: "test@stud.noroff.no" }),
-  );
+  localStorage.setItem("flavorcraft-user", JSON.stringify(USER));
 }
 
 function stubFavoritesRoute(saved: string[], writeStatus = 204) {
@@ -127,9 +131,43 @@ describe("useFavorites", () => {
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
-  it("goes back to localStorage favorites after logout", async () => {
+  it("moves localStorage favorites to the account on login", async () => {
+    saveFavorites([OTHER_ID]);
+    const mockFetch = stubFavoritesRoute([RECIPE_ID]);
+    const { result } = renderHook(
+      () => ({ favorites: useFavorites(), auth: useAuth() }),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.auth.login(USER);
+    });
+
+    await waitFor(() => {
+      expect(result.current.favorites.isLoading).toBe(false);
+    });
+    expect(mockFetch).toHaveBeenCalledWith("/api/favorites", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ recipeId: OTHER_ID }),
+    });
+    expect(getFavorites()).toEqual([]);
+  });
+
+  it("keeps localStorage favorites that could not be moved", async () => {
     logIn();
     saveFavorites([OTHER_ID]);
+    stubFavoritesRoute([RECIPE_ID], 502);
+    const { result } = renderHook(() => useFavorites(), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.favoriteIds).toEqual([RECIPE_ID]);
+    });
+    expect(getFavorites()).toEqual([OTHER_ID]);
+  });
+
+  it("goes back to localStorage favorites after logout", async () => {
+    logIn();
     stubFavoritesRoute([RECIPE_ID]);
     const { result } = renderHook(
       () => ({ favorites: useFavorites(), auth: useAuth() }),
@@ -138,6 +176,7 @@ describe("useFavorites", () => {
     await waitFor(() => {
       expect(result.current.favorites.favoriteIds).toEqual([RECIPE_ID]);
     });
+    saveFavorites([OTHER_ID]);
 
     await act(async () => {
       await result.current.auth.logout();

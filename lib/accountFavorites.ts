@@ -1,5 +1,6 @@
 import type { Recipe } from "@/types/Recipe";
 import { FavoritesApiError } from "./api";
+import { getFavorites, saveFavorites } from "./favorites";
 
 const FAVORITES_ROUTE = "/api/favorites";
 
@@ -53,5 +54,23 @@ export async function removeAccountFavorite(recipeId: string): Promise<void> {
       response,
       "Could not remove favorite. Please try again.",
     );
+  }
+}
+
+export async function moveLocalFavoritesToAccount(): Promise<void> {
+  const ids = getFavorites();
+
+  if (!ids || ids.length === 0) {
+    return;
+  }
+
+  const results = await Promise.allSettled(ids.map(saveAccountFavorite));
+
+  const moved = ids.filter((_, index) => results[index].status === "fulfilled");
+
+  const current = getFavorites();
+
+  if (current) {
+    saveFavorites(current.filter((id) => !moved.includes(id)));
   }
 }

@@ -12,6 +12,7 @@ import type { AuthUser } from "@/types/AuthUser";
 import { getFavorites, saveFavorites } from "@/lib/favorites";
 import {
   fetchAccountFavorites,
+  moveLocalFavoritesToAccount,
   removeAccountFavorite,
   saveAccountFavorite,
 } from "@/lib/accountFavorites";
@@ -80,7 +81,8 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
 
     let isCurrent = true;
 
-    fetchAccountFavorites()
+    moveLocalFavoritesToAccount()
+      .then(fetchAccountFavorites)
       .then((recipes) => recipes.map((recipe) => recipe.id))
       .catch(() => null)
       .then((ids) => {
