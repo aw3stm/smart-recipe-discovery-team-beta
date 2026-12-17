@@ -6,6 +6,7 @@ import ClockIcon from "@/components/icons/ClockIcon";
 import UsersIcon from "@/components/icons/UsersIcon";
 import Badge from "@/components/ui/Badge";
 import FavoriteButton from "@/components/recipes/FavoriteButton";
+import RecipeComments from "@/components/recipes/RecipeComments";
 
 interface RecipeDetailProps {
   recipe: Recipe;
@@ -129,6 +130,8 @@ export default function RecipeDetail({ recipe }: RecipeDetailProps) {
           </section>
         </div>
       </article>
+
+      <RecipeComments recipeId={recipe.id} />
     </div>
   );
 }
