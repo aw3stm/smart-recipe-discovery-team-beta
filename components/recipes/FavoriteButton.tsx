@@ -51,7 +51,7 @@ export default function FavoriteButton({
           {error.loginRequired && (
             <Link
               href="/login"
-              className="inline-flex min-h-11 min-w-11 items-center font-medium text-primary-dark underline"
+              className="mt-2 inline-flex min-h-11 min-w-11 items-center rounded-[5px] bg-white px-3 font-medium text-primary-dark underline"
             >
               Log in again
             </Link>

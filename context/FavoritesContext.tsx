@@ -185,7 +185,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     }
 
     if (accountIds === null) {
-      return fail(recipeId);
+      return fail(recipeId, loginRequired);
     }
 
     if (pending.current.has(recipeId)) {

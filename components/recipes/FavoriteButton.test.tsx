@@ -326,6 +326,28 @@ describe("FavoriteButton", () => {
     expect(button).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("asks to log in again when favorites could not load for an expired session", async () => {
+    logIn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(null, { status: 401 })),
+    );
+
+    render(<FavoriteButton {...recipeProps} />, { wrapper });
+
+    const button = screen.getByRole("button", { name: accessibleName });
+    await waitFor(() => expect(button).toBeEnabled());
+
+    fireEvent.click(button);
+
+    expect(
+      await screen.findByText("Your session has expired. Please log in again."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Log in again" }),
+    ).toBeInTheDocument();
+  });
+
   it("is disabled while its favorite request is in flight", async () => {
     logIn();
     let finishSave: (response: Response) => void = () => {};
