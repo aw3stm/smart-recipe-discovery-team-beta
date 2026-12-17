@@ -2,7 +2,6 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 // Next.js resolves this build-time boundary; unit tests run outside Next.js.
 vi.mock("server-only", () => ({}));
 import { getFavorites, addFavorite, removeFavorite } from "./favorites-api";
-import { RecipeNotFoundError } from "./api";
 
 const FAVORITES_API = "https://v2.api.noroff.dev/recipe-book/favorites";
 const RECIPE_ID = "00000000-0000-4000-8000-000000000001";
@@ -77,9 +76,10 @@ describe("Favorites API service", () => {
     const mockFetch = vi.fn();
     vi.stubGlobal("fetch", mockFetch);
 
-    await expect(removeFavorite("../recipes", auth)).rejects.toBeInstanceOf(
-      RecipeNotFoundError,
-    );
+    await expect(removeFavorite("../recipes", auth)).rejects.toMatchObject({
+      name: "FavoritesApiError",
+      status: 400,
+    });
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -89,9 +89,10 @@ describe("Favorites API service", () => {
       vi.fn().mockResolvedValue({ ok: false, status: 401 }),
     );
 
-    await expect(getFavorites(auth)).rejects.toThrow(
-      "Failed to fetch favorites: 401",
-    );
+    await expect(getFavorites(auth)).rejects.toMatchObject({
+      name: "FavoritesApiError",
+      status: 401,
+    });
   });
 
   it("adds a favorite by recipe ID and returns its recipe", async () => {

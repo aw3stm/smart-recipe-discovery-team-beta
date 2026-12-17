@@ -3,7 +3,7 @@ import { UUID_PATTERN } from "@/lib/api";
 import { removeFavorite } from "@/lib/favorites-api";
 import {
   favoritesAuth,
-  favoritesFailure,
+  handleFavoritesError,
   json,
   noContent,
 } from "@/lib/favorites-route";
@@ -29,7 +29,7 @@ export async function DELETE(
 
     return noContent();
   } catch (error) {
-    return favoritesFailure(
+    return handleFavoritesError(
       error,
       "Could not remove favorite. Please try again.",
     );

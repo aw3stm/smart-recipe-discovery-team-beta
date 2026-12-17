@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { Favorite, FavoritesResponse, Recipe } from "@/types/Recipe";
-import { normalizeRecipe, RecipeNotFoundError, UUID_PATTERN } from "./api";
+import { normalizeRecipe, UUID_PATTERN } from "./api";
 import { FavoritesApiError } from "./favorites-error";
 
 export { FavoritesApiError };
@@ -32,7 +32,10 @@ export async function getFavorites(auth: ApiAuth): Promise<Recipe[]> {
     });
 
     if (!response.ok) {
-      throw new Error(`Failed to fetch favorites: ${response.status}`);
+      throw new FavoritesApiError(
+        `Failed to fetch favorites: ${response.status}`,
+        response.status,
+      );
     }
 
     const result: FavoritesResponse = await response.json();
@@ -79,7 +82,7 @@ export async function removeFavorite(
   auth: ApiAuth,
 ): Promise<void> {
   if (!UUID_PATTERN.test(recipeId)) {
-    throw new RecipeNotFoundError(recipeId);
+    throw new FavoritesApiError(`Invalid recipe ID: ${recipeId}`, 400);
   }
 
   const response = await fetch(`${FAVORITES_API}/${recipeId}`, {

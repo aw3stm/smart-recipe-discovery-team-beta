@@ -3,7 +3,7 @@ import { UUID_PATTERN } from "@/lib/api";
 import { addFavorite, getFavorites } from "@/lib/favorites-api";
 import {
   favoritesAuth,
-  favoritesFailure,
+  handleFavoritesError,
   json,
   noContent,
 } from "@/lib/favorites-route";
@@ -19,10 +19,10 @@ export async function GET(request: NextRequest) {
     const recipes = await getFavorites(auth);
 
     return json({ data: recipes });
-  } catch {
-    return json(
-      { message: "Could not load favorites. Please try again." },
-      502,
+  } catch (error) {
+    return handleFavoritesError(
+      error,
+      "Could not load favorites. Please try again.",
     );
   }
 }
@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
 
     return json({ data: recipe }, 201);
   } catch (error) {
-    return favoritesFailure(
+    return handleFavoritesError(
       error,
       "Could not save favorite. Please try again.",
     );

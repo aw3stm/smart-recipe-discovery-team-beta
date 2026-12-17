@@ -29,13 +29,24 @@ export function favoritesAuth(request: NextRequest): ApiAuth | NextResponse {
   return { accessToken, apiKey };
 }
 
-export function favoritesFailure(error: unknown, message: string) {
-  if (
-    error instanceof FavoritesApiError &&
-    (error.status === 401 || error.status === 403)
-  ) {
-    return json({ message: "Not logged in." }, 401);
+export function handleFavoritesError(error: unknown, fallbackMessage: string) {
+  if (error instanceof FavoritesApiError) {
+    switch (error.status) {
+      case 400:
+        return json({ message: "Invalid favorites request." }, 400);
+      case 401:
+        return json({ message: "Please log in again." }, 401);
+      case 403:
+        return json({ message: "Favorites access denied." }, 403);
+      case 404:
+        return json({ message: "Recipe not found." }, 404);
+      case 429:
+        return json(
+          { message: "Too many requests. Please try again later." },
+          429,
+        );
+    }
   }
 
-  return json({ message }, 502);
+  return json({ message: fallbackMessage }, 502);
 }

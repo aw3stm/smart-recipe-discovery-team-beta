@@ -82,18 +82,23 @@ describe("DELETE /api/favorites/[recipeId]", () => {
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
-  it("returns 401 when the API rejects the login", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ ok: false, status: 403 }),
-    );
+  it.each([
+    [400, "Invalid favorites request."],
+    [401, "Please log in again."],
+    [403, "Favorites access denied."],
+    [429, "Too many requests. Please try again later."],
+  ])(
+    "maps an API %i to its own status and message",
+    async (status, message) => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status }));
 
-    const response = await remove(RECIPE_ID);
+      const response = await remove(RECIPE_ID);
 
-    expect(response.status).toBe(401);
-
-    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-  });
+      expect(response.status).toBe(status);
+      expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+      expect(await response.json()).toEqual({ message });
+    },
+  );
 
   it("returns 502 when the favorites API fails", async () => {
     vi.stubGlobal(
