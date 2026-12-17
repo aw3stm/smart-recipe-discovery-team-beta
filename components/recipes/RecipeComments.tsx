@@ -1,0 +1,137 @@
+"use client";
+
+import { useEffect, useId, useState } from "react";
+import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
+import type { RecipeComment } from "@/types/RecipeComment";
+import CommentList from "./CommentList";
+import CommentForm from "./CommentForm";
+import CommentIcon from "@/components/icons/CommentIcon";
+
+interface RecipeCommentsProps {
+  recipeId: string;
+}
+
+type LoadStatus = "loading" | "success" | "error";
+
+function mergeComments(comments: RecipeComment[]): RecipeComment[] {
+  const unique = new Map(comments.map((comment) => [comment.id, comment]));
+
+  return Array.from(unique.values()).sort(
+    (a, b) => Date.parse(b.created) - Date.parse(a.created),
+  );
+}
+
+function RecipeCommentsContent({ recipeId }: RecipeCommentsProps) {
+  const { user } = useAuth();
+  const headingId = useId();
+
+  const [comments, setComments] = useState<RecipeComment[]>([]);
+  const [status, setStatus] = useState<LoadStatus>("loading");
+
+  const endpoint = `/api/recipes/${recipeId}/comments`;
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadComments() {
+      try {
+        const response = await fetch(endpoint, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to load comments.");
+        }
+
+        const result: { data: RecipeComment[] } = await response.json();
+
+        if (!Array.isArray(result.data)) {
+          throw new Error("Invalid comments response.");
+        }
+
+        if (!controller.signal.aborted) {
+          setComments((current) => mergeComments([...result.data, ...current]));
+
+          setStatus("success");
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setStatus("error");
+        }
+      }
+    }
+
+    void loadComments();
+
+    return () => controller.abort();
+  }, [endpoint]);
+
+  async function handleSubmit(text: string): Promise<void> {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ text }),
+    });
+
+    if (!response.ok) {
+      throw new Error("Failed to add comment.");
+    }
+
+    const result: { data: RecipeComment } = await response.json();
+
+    setComments((current) => mergeComments([...current, result.data]));
+  }
+
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="space-y-6 rounded-xl bg-foreground p-4 text-text shadow-sm md:p-6"
+    >
+      <h2
+        id={headingId}
+        className="flex items-center gap-2 text-2xl leading-8 font-semibold"
+      >
+        <CommentIcon />
+
+        <span>
+          Comments
+          {(status === "success" || comments.length > 0) &&
+            ` (${comments.length})`}
+        </span>
+      </h2>
+
+      {status === "loading" && <p role="status">Loading comments...</p>}
+
+      {status === "error" && (
+        <p role="alert" className="text-sm text-red-600">
+          Unable to load comments. Please try again.
+        </p>
+      )}
+
+      {(status === "success" || comments.length > 0) && (
+        <CommentList comments={comments} />
+      )}
+
+      <div className="border-t border-border pt-6">
+        {user ? (
+          <CommentForm onSubmit={handleSubmit} />
+        ) : (
+          <Link
+            href="/login"
+            className="font-medium text-primary-dark underline"
+          >
+            Log in to leave a comment
+          </Link>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export default function RecipeComments({ recipeId }: RecipeCommentsProps) {
+  return <RecipeCommentsContent key={recipeId} recipeId={recipeId} />;
+}
