@@ -277,6 +277,31 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
+### Environment configuration
+
+Authenticated requests to protected Noroff API endpoints require a Noroff API key.
+
+1. Create a `.env.local` file in the project root using `.env.example` as a template.
+2. Obtain the shared Noroff API key from the team through an approved secure channel.
+3. Replace the placeholder with the actual API key:
+
+   ```dotenv
+   NOROFF_API_KEY=your_noroff_api_key_here
+   ```
+
+4. Restart the development server after changing environment variables.
+
+For more information, see the [Noroff API key documentation](https://docs.noroff.dev/docs/v2/auth/api-key).
+
+#### Security requirements
+
+- Never commit `.env.local` or actual API credentials.
+- `.env.example` must contain placeholder values only.
+- `NOROFF_API_KEY` must only be accessed server-side.
+- Never prefix the API key with `NEXT_PUBLIC_`.
+- Production and Preview deployments require `NOROFF_API_KEY` to be configured in Vercel.
+- If a credential is exposed, notify the team and revoke and replace it immediately.
+
 ### Scripts
 
 | Command                | Description                              |
