@@ -57,6 +57,37 @@ describe("Account favorites client", () => {
     await expect(saveAccountFavorite(RECIPE_ID)).resolves.toBeNull();
   });
 
+  it.each([
+    ["no data array", { data: null }],
+    ["a recipe without an ID", { data: [{ title: "Pancakes" }] }],
+  ])("rejects a favorites list with %s", async (_case, body) => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue({ ok: true, status: 200, json: async () => body }),
+    );
+
+    await expect(fetchAccountFavorites()).rejects.toBeInstanceOf(
+      FavoritesApiError,
+    );
+  });
+
+  it("rejects a saved favorite without a recipe", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 201,
+        json: async () => ({ data: null }),
+      }),
+    );
+
+    await expect(saveAccountFavorite(RECIPE_ID)).rejects.toBeInstanceOf(
+      FavoritesApiError,
+    );
+  });
+
   it("removes a favorite by recipe ID", async () => {
     const mockFetch = vi.fn().mockResolvedValue({ ok: true, status: 204 });
     vi.stubGlobal("fetch", mockFetch);

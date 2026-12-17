@@ -12,7 +12,7 @@ const authHeaders = {
   "X-Noroff-API-Key": "key-456",
 };
 
-function page(recipeIds: string[], isLastPage: boolean) {
+function page(recipeIds: string[], isLastPage: boolean, currentPage = 1) {
   return {
     ok: true,
     status: 200,
@@ -22,7 +22,7 @@ function page(recipeIds: string[], isLastPage: boolean) {
         recipeId: id,
         recipe: { id, title: `Recipe ${id}` },
       })),
-      meta: { isLastPage },
+      meta: { isLastPage, currentPage },
     }),
   };
 }
@@ -38,10 +38,13 @@ describe("Favorites API service", () => {
 
     const result = await getFavorites(auth);
 
-    expect(mockFetch).toHaveBeenCalledWith(`${FAVORITES_API}?page=1`, {
-      cache: "no-store",
-      headers: authHeaders,
-    });
+    expect(mockFetch).toHaveBeenCalledWith(
+      `${FAVORITES_API}?page=1&limit=100`,
+      {
+        cache: "no-store",
+        headers: authHeaders,
+      },
+    );
     expect(result).toEqual([{ id: RECIPE_ID, title: `Recipe ${RECIPE_ID}` }]);
   });
 
@@ -49,16 +52,19 @@ describe("Favorites API service", () => {
     const mockFetch = vi
       .fn()
       .mockResolvedValueOnce(page(["a"], false))
-      .mockResolvedValueOnce(page(["b"], true));
+      .mockResolvedValueOnce(page(["b"], true, 2));
     vi.stubGlobal("fetch", mockFetch);
 
     const result = await getFavorites(auth);
 
     expect(mockFetch).toHaveBeenCalledTimes(2);
-    expect(mockFetch).toHaveBeenLastCalledWith(`${FAVORITES_API}?page=2`, {
-      cache: "no-store",
-      headers: authHeaders,
-    });
+    expect(mockFetch).toHaveBeenLastCalledWith(
+      `${FAVORITES_API}?page=2&limit=100`,
+      {
+        cache: "no-store",
+        headers: authHeaders,
+      },
+    );
     expect(result.map((recipe) => recipe.id)).toEqual(["a", "b"]);
   });
 
@@ -70,6 +76,62 @@ describe("Favorites API service", () => {
 
     expect(mockFetch).toHaveBeenCalledTimes(1);
     expect(result).toEqual([]);
+  });
+
+  it("stops after 100 pages when the API never reaches the last page", async () => {
+    let currentPage = 0;
+    const mockFetch = vi.fn(async () => page(["a"], false, ++currentPage));
+    vi.stubGlobal("fetch", mockFetch);
+
+    await expect(getFavorites(auth)).rejects.toMatchObject({ status: 502 });
+    expect(mockFetch).toHaveBeenCalledTimes(100);
+  });
+
+  it.each([
+    [
+      "no data array",
+      { data: null, meta: { isLastPage: true, currentPage: 1 } },
+    ],
+    [
+      "a favorite without a recipe",
+      { data: [{ recipeId: "a" }], meta: { isLastPage: true, currentPage: 1 } },
+    ],
+    [
+      "a recipe without a title",
+      {
+        data: [{ recipe: { id: "a" } }],
+        meta: { isLastPage: true, currentPage: 1 },
+      },
+    ],
+    ["no paging meta", { data: [] }],
+    [
+      "the wrong page",
+      { data: [], meta: { isLastPage: true, currentPage: 2 } },
+    ],
+  ])("rejects a favorites list with %s", async (_case, body) => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue({ ok: true, status: 200, json: async () => body }),
+    );
+
+    await expect(getFavorites(auth)).rejects.toMatchObject({ status: 502 });
+  });
+
+  it("rejects a saved favorite without a recipe", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 201,
+        json: async () => ({ data: null }),
+      }),
+    );
+
+    await expect(addFavorite(RECIPE_ID, auth)).rejects.toMatchObject({
+      status: 502,
+    });
   });
 
   it("rejects a malformed recipe ID without calling the API", async () => {

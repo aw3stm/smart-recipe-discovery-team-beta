@@ -28,8 +28,10 @@ describe("GET /api/favorites", () => {
       ok: true,
       status: 200,
       json: async () => ({
-        data: [{ recipeId: RECIPE_ID, recipe: { id: RECIPE_ID } }],
-        meta: { isLastPage: true },
+        data: [
+          { recipeId: RECIPE_ID, recipe: { id: RECIPE_ID, title: "Pancakes" } },
+        ],
+        meta: { isLastPage: true, currentPage: 1 },
       }),
     });
     vi.stubGlobal("fetch", mockFetch);
@@ -39,14 +41,19 @@ describe("GET /api/favorites", () => {
     expect(response.status).toBe(200);
 
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-    expect(await response.json()).toEqual({ data: [{ id: RECIPE_ID }] });
-    expect(mockFetch).toHaveBeenCalledWith(`${FAVORITES_API}?page=1`, {
-      cache: "no-store",
-      headers: {
-        Authorization: "Bearer token-123",
-        "X-Noroff-API-Key": "key-456",
-      },
+    expect(await response.json()).toEqual({
+      data: [{ id: RECIPE_ID, title: "Pancakes" }],
     });
+    expect(mockFetch).toHaveBeenCalledWith(
+      `${FAVORITES_API}?page=1&limit=100`,
+      {
+        cache: "no-store",
+        headers: {
+          Authorization: "Bearer token-123",
+          "X-Noroff-API-Key": "key-456",
+        },
+      },
+    );
   });
 
   it("returns 401 without calling the API when not logged in", async () => {

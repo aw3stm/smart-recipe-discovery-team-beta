@@ -1,12 +1,15 @@
 import "server-only";
 
-import type { Favorite, FavoritesResponse, Recipe } from "@/types/Recipe";
+import type { Recipe } from "@/types/Recipe";
 import { normalizeRecipe, UUID_PATTERN } from "./api";
 import { FavoritesApiError } from "./favorites-error";
+import { isRecipe, isRecord } from "./favorites-response";
 
 export { FavoritesApiError };
 
 const FAVORITES_API = "https://v2.api.noroff.dev/recipe-book/favorites";
+const PAGE_LIMIT = 100;
+const MAX_PAGES = 100;
 
 export interface ApiAuth {
   accessToken: string;
@@ -20,16 +23,25 @@ function authHeaders({ accessToken, apiKey }: ApiAuth) {
   };
 }
 
+function invalidResponse() {
+  return new FavoritesApiError("Invalid favorites API response.", 502);
+}
+
+function favoriteRecipe(value: unknown): Recipe {
+  if (!isRecord(value) || !isRecipe(value.recipe)) {
+    throw invalidResponse();
+  }
+
+  return normalizeRecipe(value.recipe);
+}
+
 export async function getFavorites(auth: ApiAuth): Promise<Recipe[]> {
   const recipes: Recipe[] = [];
-  let page = 1;
-  let isLastPage = false;
-
-  while (!isLastPage) {
-    const response = await fetch(`${FAVORITES_API}?page=${page}`, {
-      cache: "no-store",
-      headers: authHeaders(auth),
-    });
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const response = await fetch(
+      `${FAVORITES_API}?page=${page}&limit=${PAGE_LIMIT}`,
+      { cache: "no-store", headers: authHeaders(auth) },
+    );
 
     if (!response.ok) {
       throw new FavoritesApiError(
@@ -38,16 +50,26 @@ export async function getFavorites(auth: ApiAuth): Promise<Recipe[]> {
       );
     }
 
-    const result: FavoritesResponse = await response.json();
+    const result: unknown = await response.json().catch(() => null);
 
-    recipes.push(
-      ...result.data.map((favorite) => normalizeRecipe(favorite.recipe)),
-    );
-    isLastPage = result.meta?.isLastPage !== false || result.data.length === 0;
-    page++;
+    if (
+      !isRecord(result) ||
+      !Array.isArray(result.data) ||
+      !isRecord(result.meta) ||
+      typeof result.meta.isLastPage !== "boolean" ||
+      result.meta.currentPage !== page
+    ) {
+      throw invalidResponse();
+    }
+
+    recipes.push(...result.data.map(favoriteRecipe));
+
+    if (result.meta.isLastPage || result.data.length === 0) {
+      return recipes;
+    }
   }
 
-  return recipes;
+  throw invalidResponse();
 }
 
 export async function addFavorite(
@@ -72,9 +94,13 @@ export async function addFavorite(
     );
   }
 
-  const result: { data: Favorite } = await response.json();
+  const result: unknown = await response.json().catch(() => null);
 
-  return normalizeRecipe(result.data.recipe);
+  if (!isRecord(result)) {
+    throw invalidResponse();
+  }
+
+  return favoriteRecipe(result.data);
 }
 
 export async function removeFavorite(

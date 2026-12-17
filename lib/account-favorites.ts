@@ -1,5 +1,6 @@
 import type { Recipe } from "@/types/Recipe";
 import { FavoritesApiError } from "./favorites-error";
+import { isRecipe, isRecord } from "./favorites-response";
 import { getFavorites, saveFavorites } from "./favorites";
 
 const FAVORITES_ROUTE = "/api/favorites";
@@ -17,6 +18,10 @@ async function failure(response: Response, fallback: string) {
   return new FavoritesApiError(message, response.status);
 }
 
+function invalidResponse() {
+  return new FavoritesApiError("Invalid favorites response.", 502);
+}
+
 export async function fetchAccountFavorites(): Promise<Recipe[]> {
   const response = await fetch(FAVORITES_ROUTE, { cache: "no-store" });
 
@@ -27,7 +32,15 @@ export async function fetchAccountFavorites(): Promise<Recipe[]> {
     );
   }
 
-  const result: { data: Recipe[] } = await response.json();
+  const result: unknown = await response.json().catch(() => null);
+
+  if (
+    !isRecord(result) ||
+    !Array.isArray(result.data) ||
+    !result.data.every(isRecipe)
+  ) {
+    throw invalidResponse();
+  }
 
   return result.data;
 }
@@ -49,7 +62,11 @@ export async function saveAccountFavorite(
     return null;
   }
 
-  const result: { data: Recipe } = await response.json();
+  const result: unknown = await response.json().catch(() => null);
+
+  if (!isRecord(result) || !isRecipe(result.data)) {
+    throw invalidResponse();
+  }
 
   return result.data;
 }
