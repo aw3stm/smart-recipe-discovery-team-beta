@@ -9,6 +9,8 @@ export interface InputProps {
   required?: boolean;
   autoComplete?: string;
   value?: string;
+  step?: number | string;
+  className?: string;
   onChange?: (event: ChangeEvent<HTMLInputElement>) => void;
   error?: string;
 }
