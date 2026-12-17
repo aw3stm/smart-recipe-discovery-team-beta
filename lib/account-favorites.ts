@@ -1,5 +1,5 @@
 import type { Recipe } from "@/types/Recipe";
-import { FavoritesApiError } from "./api";
+import { FavoritesApiError } from "./favorites-error";
 import { getFavorites, saveFavorites } from "./favorites";
 
 const FAVORITES_ROUTE = "/api/favorites";

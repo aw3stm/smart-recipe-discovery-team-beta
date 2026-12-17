@@ -17,7 +17,7 @@ import {
   moveLocalFavoritesToAccount,
   removeAccountFavorite,
   saveAccountFavorite,
-} from "@/lib/accountFavorites";
+} from "@/lib/account-favorites";
 
 const LOAD_ERROR = "Could not load favorites. Please try again.";
 

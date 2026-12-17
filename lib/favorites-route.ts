@@ -1,5 +1,7 @@
+import "server-only";
+
 import { NextResponse, type NextRequest } from "next/server";
-import { FavoritesApiError, type ApiAuth } from "@/lib/api";
+import { FavoritesApiError, type ApiAuth } from "./favorites-api";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
 

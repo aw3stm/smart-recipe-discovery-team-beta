@@ -1,6 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { addFavorite, getFavorites, UUID_PATTERN } from "@/lib/api";
-import { favoritesAuth, favoritesFailure, json, noContent } from "./auth";
+import { UUID_PATTERN } from "@/lib/api";
+import { addFavorite, getFavorites } from "@/lib/favorites-api";
+import {
+  favoritesAuth,
+  favoritesFailure,
+  json,
+  noContent,
+} from "@/lib/favorites-route";
 
 export async function GET(request: NextRequest) {
   const auth = favoritesAuth(request);

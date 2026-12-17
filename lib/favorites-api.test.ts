@@ -1,10 +1,8 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import {
-  getFavorites,
-  addFavorite,
-  removeFavorite,
-  RecipeNotFoundError,
-} from "./api";
+// Next.js resolves this build-time boundary; unit tests run outside Next.js.
+vi.mock("server-only", () => ({}));
+import { getFavorites, addFavorite, removeFavorite } from "./favorites-api";
+import { RecipeNotFoundError } from "./api";
 
 const FAVORITES_API = "https://v2.api.noroff.dev/recipe-book/favorites";
 const RECIPE_ID = "00000000-0000-4000-8000-000000000001";

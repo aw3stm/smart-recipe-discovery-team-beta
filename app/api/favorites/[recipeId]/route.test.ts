@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
+
+vi.mock("server-only", () => ({}));
 import { NextRequest } from "next/server";
 import { DELETE } from "./route";
 

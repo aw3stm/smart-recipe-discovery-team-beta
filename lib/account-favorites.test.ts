@@ -3,8 +3,8 @@ import {
   fetchAccountFavorites,
   saveAccountFavorite,
   removeAccountFavorite,
-} from "./accountFavorites";
-import { FavoritesApiError } from "./api";
+} from "./account-favorites";
+import { FavoritesApiError } from "./favorites-error";
 
 const RECIPE_ID = "00000000-0000-4000-8000-000000000001";
 
