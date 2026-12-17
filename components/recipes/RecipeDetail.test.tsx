@@ -235,7 +235,7 @@ describe("RecipeDetail", () => {
   });
 
   it("renders comments below the recipe with the correct recipe ID", () => {
-    render(<RecipeDetail recipe={mockRecipe} />);
+    render(<RecipeDetail recipe={mockRecipe} />, { wrapper });
 
     const article = screen.getByRole("article");
     const comments = screen.getByRole("region", {
