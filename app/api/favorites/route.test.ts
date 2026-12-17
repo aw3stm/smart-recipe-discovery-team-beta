@@ -90,14 +90,22 @@ function postRequest(body: string, cookie = "accessToken=token-123") {
 
 describe("POST /api/favorites", () => {
   it("adds the recipe to the logged-in user's favorites", async () => {
-    const mockFetch = vi.fn().mockResolvedValue({ ok: true, status: 201 });
+    const recipe = { id: RECIPE_ID, title: "Pancakes" };
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({
+        data: { id: "fav-1", recipeId: RECIPE_ID, recipe },
+      }),
+    });
     vi.stubGlobal("fetch", mockFetch);
 
     const response = await POST(
       postRequest(JSON.stringify({ recipeId: RECIPE_ID })),
     );
 
-    expect(response.status).toBe(204);
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ data: recipe });
     expect(mockFetch).toHaveBeenCalledWith(FAVORITES_API, {
       method: "POST",
       headers: {
@@ -107,6 +115,19 @@ describe("POST /api/favorites", () => {
       },
       body: JSON.stringify({ recipeId: RECIPE_ID }),
     });
+  });
+
+  it("returns 204 when the recipe is already a favorite", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: false, status: 409 }),
+    );
+
+    const response = await POST(
+      postRequest(JSON.stringify({ recipeId: RECIPE_ID })),
+    );
+
+    expect(response.status).toBe(204);
   });
 
   it("returns 401 without calling the API when not logged in", async () => {

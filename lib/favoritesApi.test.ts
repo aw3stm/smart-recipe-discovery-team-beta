@@ -94,11 +94,18 @@ describe("Favorites API service", () => {
     );
   });
 
-  it("adds a favorite by recipe ID", async () => {
-    const mockFetch = vi.fn().mockResolvedValue({ ok: true, status: 201 });
+  it("adds a favorite by recipe ID and returns its recipe", async () => {
+    const recipe = { id: RECIPE_ID, title: "Pancakes" };
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({
+        data: { id: "fav-1", recipeId: RECIPE_ID, recipe },
+      }),
+    });
     vi.stubGlobal("fetch", mockFetch);
 
-    await addFavorite(RECIPE_ID, auth);
+    await expect(addFavorite(RECIPE_ID, auth)).resolves.toEqual(recipe);
 
     expect(mockFetch).toHaveBeenCalledWith(FAVORITES_API, {
       method: "POST",
@@ -113,7 +120,7 @@ describe("Favorites API service", () => {
       vi.fn().mockResolvedValue({ ok: false, status: 409 }),
     );
 
-    await expect(addFavorite(RECIPE_ID, auth)).resolves.toBeUndefined();
+    await expect(addFavorite(RECIPE_ID, auth)).resolves.toBeNull();
   });
 
   it("throws when adding a favorite fails", async () => {

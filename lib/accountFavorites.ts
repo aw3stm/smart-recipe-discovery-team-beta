@@ -32,7 +32,9 @@ export async function fetchAccountFavorites(): Promise<Recipe[]> {
   return result.data;
 }
 
-export async function saveAccountFavorite(recipeId: string): Promise<void> {
+export async function saveAccountFavorite(
+  recipeId: string,
+): Promise<Recipe | null> {
   const response = await fetch(FAVORITES_ROUTE, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -42,6 +44,14 @@ export async function saveAccountFavorite(recipeId: string): Promise<void> {
   if (!response.ok) {
     throw await failure(response, "Could not save favorite. Please try again.");
   }
+
+  if (response.status === 204) {
+    return null;
+  }
+
+  const result: { data: Recipe } = await response.json();
+
+  return result.data;
 }
 
 export async function removeAccountFavorite(recipeId: string): Promise<void> {

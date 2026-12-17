@@ -204,6 +204,47 @@ describe("useFavorites", () => {
     expect(getFavorites()).toEqual([]);
   });
 
+  it("lists the account's favorite recipes from the API", async () => {
+    logIn();
+    stubFavoritesRoute([RECIPE_ID]);
+    const { result } = renderHook(() => useFavorites(), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.favoriteRecipes).toEqual([
+        { id: RECIPE_ID, title: RECIPE_ID },
+      ]);
+    });
+  });
+
+  it("has no account recipes when logged out", () => {
+    saveFavorites([RECIPE_ID]);
+
+    const { result } = renderHook(() => useFavorites(), { wrapper });
+
+    expect(result.current.favoriteRecipes).toBeNull();
+  });
+
+  it("adds the recipe the API returns when saving", async () => {
+    logIn();
+    const recipe = { id: OTHER_ID, title: "Fish Tacos" };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) =>
+        init?.method
+          ? new Response(JSON.stringify({ data: recipe }), { status: 201 })
+          : new Response(JSON.stringify({ data: [] }), { status: 200 }),
+      ),
+    );
+    const { result } = renderHook(() => useFavorites(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await act(async () => {
+      await result.current.toggleFavorite(OTHER_ID);
+    });
+
+    expect(result.current.favoriteRecipes).toEqual([recipe]);
+  });
+
   it("removes from the account when an account favorite is toggled", async () => {
     logIn();
     const mockFetch = stubFavoritesRoute([RECIPE_ID]);

@@ -38,9 +38,13 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    await addFavorite(recipeId, auth);
+    const recipe = await addFavorite(recipeId, auth);
 
-    return new NextResponse(null, { status: 204 });
+    if (!recipe) {
+      return new NextResponse(null, { status: 204 });
+    }
+
+    return NextResponse.json({ data: recipe }, { status: 201 });
   } catch (error) {
     return favoritesFailure(
       error,

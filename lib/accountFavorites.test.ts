@@ -28,17 +28,31 @@ describe("Account favorites client", () => {
     expect(result).toEqual(recipes);
   });
 
-  it("saves a favorite by recipe ID", async () => {
-    const mockFetch = vi.fn().mockResolvedValue({ ok: true, status: 204 });
+  it("saves a favorite by recipe ID and returns its recipe", async () => {
+    const recipe = { id: RECIPE_ID, title: "Pancakes" };
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({ data: recipe }),
+    });
     vi.stubGlobal("fetch", mockFetch);
 
-    await saveAccountFavorite(RECIPE_ID);
+    await expect(saveAccountFavorite(RECIPE_ID)).resolves.toEqual(recipe);
 
     expect(mockFetch).toHaveBeenCalledWith("/api/favorites", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ recipeId: RECIPE_ID }),
     });
+  });
+
+  it("returns no recipe when the recipe was already a favorite", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: true, status: 204 }),
+    );
+
+    await expect(saveAccountFavorite(RECIPE_ID)).resolves.toBeNull();
   });
 
   it("removes a favorite by recipe ID", async () => {

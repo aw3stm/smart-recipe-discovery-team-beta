@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useAuth } from "./AuthContext";
 import type { AuthUser } from "@/types/AuthUser";
+import type { Recipe } from "@/types/Recipe";
 import { getFavorites, saveFavorites } from "@/lib/favorites";
 import {
   fetchAccountFavorites,
@@ -21,6 +22,7 @@ const LOAD_ERROR = "Could not load favorites. Please try again.";
 
 interface FavoritesContextType {
   favoriteIds: string[];
+  favoriteRecipes: Recipe[] | null;
   isLoading: boolean;
   error: string | null;
   toggleFavorite: (recipeId: string) => Promise<boolean>;
@@ -30,9 +32,16 @@ interface FavoritesContextType {
 interface AccountFavorites {
   user: AuthUser;
   ids: string[] | null;
+  recipes: Recipe[];
 }
 
 const FavoritesContext = createContext<FavoritesContextType | null>(null);
+
+function withRecipe(current: AccountFavorites | null, recipe: Recipe) {
+  return current && !current.recipes.some(({ id }) => id === recipe.id)
+    ? { ...current, recipes: [...current.recipes, recipe] }
+    : current;
+}
 
 function toggled(ids: string[], recipeId: string) {
   return ids.includes(recipeId)
@@ -55,6 +64,13 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     ? loaded !== null && accountIds === null
     : localIds === null;
   const error = failedToLoad ? LOAD_ERROR : null;
+
+  // Logged in, the Favorites page shows the recipes the favorites API returns.
+  const favoriteRecipes = user
+    ? (loaded?.recipes ?? []).filter((recipe) =>
+        favoriteIds.includes(recipe.id),
+      )
+    : null;
 
   useEffect(() => {
     if (user) {
@@ -85,11 +101,11 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
 
     moveLocalFavoritesToAccount()
       .then(fetchAccountFavorites)
-      .then((recipes) => recipes.map((recipe) => recipe.id))
-      .catch(() => null)
-      .then((ids) => {
+      .then((recipes) => ({ ids: recipes.map((recipe) => recipe.id), recipes }))
+      .catch(() => ({ ids: null, recipes: [] }))
+      .then((favorites) => {
         if (isCurrent) {
-          setAccount({ user, ids });
+          setAccount({ user, ...favorites });
         }
       });
 
@@ -136,7 +152,11 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
 
     try {
       if (isSaving) {
-        await saveAccountFavorite(recipeId);
+        const recipe = await saveAccountFavorite(recipeId);
+
+        if (recipe) {
+          setAccount((current) => withRecipe(current, recipe));
+        }
       } else {
         await removeAccountFavorite(recipeId);
       }
@@ -150,7 +170,14 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
 
   return (
     <FavoritesContext.Provider
-      value={{ favoriteIds, isLoading, error, toggleFavorite, retry }}
+      value={{
+        favoriteIds,
+        favoriteRecipes,
+        isLoading,
+        error,
+        toggleFavorite,
+        retry,
+      }}
     >
       {children}
     </FavoritesContext.Provider>

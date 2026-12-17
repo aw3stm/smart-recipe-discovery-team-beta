@@ -80,9 +80,16 @@ function logIn() {
   );
 }
 
-function accountFavorites(ids: string[]) {
+function accountFavorites(ids: string[], extra: Recipe[] = []) {
+  const known = [...recipes, ...extra];
+
   return new Response(
-    JSON.stringify({ data: ids.map((id) => ({ ...mockRecipe, id })) }),
+    JSON.stringify({
+      data: ids.map(
+        (id) =>
+          known.find((recipe) => recipe.id === id) ?? { ...mockRecipe, id },
+      ),
+    }),
     { status: 200 },
   );
 }
@@ -116,6 +123,49 @@ describe("FavoritesView", () => {
       await screen.findByRole("link", { name: "Tomato Soup" }),
     ).toBeInTheDocument();
     expect(screen.getAllByRole("article")).toHaveLength(1);
+  });
+
+  it("displays account favorites that are not in the recipe list", async () => {
+    logIn();
+    const fishTacos = { ...mockRecipe, id: "recipe-9", title: "Fish Tacos" };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(accountFavorites(["recipe-9"], [fishTacos])),
+    );
+
+    render(<FavoritesView recipes={recipes} />, { wrapper });
+
+    expect(
+      await screen.findByRole("link", { name: "Fish Tacos" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+  });
+
+  it("removes an account favorite from the page when it is unfavorited", async () => {
+    logIn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) =>
+        init?.method
+          ? new Response(null, { status: 204 })
+          : accountFavorites(["recipe-1", "recipe-2"]),
+      ),
+    );
+
+    render(<FavoritesView recipes={recipes} />, { wrapper });
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Favorite Margherita Pizza" }),
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("link", { name: "Margherita Pizza" }),
+      ).not.toBeInTheDocument();
+    });
+    expect(
+      screen.getByRole("link", { name: "Tomato Soup" }),
+    ).toBeInTheDocument();
   });
 
   it("displays a loading state while account favorites load", () => {

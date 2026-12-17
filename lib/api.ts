@@ -1,4 +1,5 @@
 import type {
+  Favorite,
   FavoritesResponse,
   Recipe,
   RecipeResponse,
@@ -121,19 +122,27 @@ export async function getFavorites(auth: ApiAuth): Promise<Recipe[]> {
 export async function addFavorite(
   recipeId: string,
   auth: ApiAuth,
-): Promise<void> {
+): Promise<Recipe | null> {
   const response = await fetch(FAVORITES_API, {
     method: "POST",
     headers: { ...authHeaders(auth), "Content-Type": "application/json" },
     body: JSON.stringify({ recipeId }),
   });
 
-  if (!response.ok && response.status !== 409) {
+  if (response.status === 409) {
+    return null;
+  }
+
+  if (!response.ok) {
     throw new FavoritesApiError(
       `Failed to add favorite ${recipeId}: ${response.status}`,
       response.status,
     );
   }
+
+  const result: { data: Favorite } = await response.json();
+
+  return normalizeRecipe(result.data.recipe);
 }
 
 export async function removeFavorite(

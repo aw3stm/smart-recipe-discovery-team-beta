@@ -14,7 +14,8 @@ interface FavoritesViewProps {
 }
 
 export default function FavoritesView({ recipes }: FavoritesViewProps) {
-  const { favoriteIds, isLoading, error, retry } = useFavorites();
+  const { favoriteIds, favoriteRecipes, isLoading, error, retry } =
+    useFavorites();
 
   if (isLoading) {
     return <LoadingState message="Loading favorites..." />;
@@ -26,9 +27,11 @@ export default function FavoritesView({ recipes }: FavoritesViewProps) {
 
   const savedIds = new Set(favoriteIds);
 
-  const favoriteRecipes = recipes.filter((recipe) => savedIds.has(recipe.id));
+  // Logged out, saved IDs are matched against the recipes on the page.
+  const shownRecipes =
+    favoriteRecipes ?? recipes.filter((recipe) => savedIds.has(recipe.id));
 
-  if (favoriteRecipes.length === 0) {
+  if (shownRecipes.length === 0) {
     return (
       <div className="mt-8 space-y-4">
         <EmptyState
@@ -49,7 +52,7 @@ export default function FavoritesView({ recipes }: FavoritesViewProps) {
   return (
     <section aria-label="Saved recipes" className="mt-8">
       <RecipeGrid>
-        {favoriteRecipes.map((recipe) => (
+        {shownRecipes.map((recipe) => (
           <li key={recipe.id}>
             <RecipeCard recipe={recipe} />
           </li>
