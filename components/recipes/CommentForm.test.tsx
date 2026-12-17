@@ -25,7 +25,19 @@ describe("CommentForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
 
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByText("Comment cannot be empty.")).toBeTruthy();
+    const textarea = screen.getByRole("textbox", {
+      name: "Your comment",
+    });
+
+    expect(textarea).toHaveAttribute("aria-invalid", "true");
+
+    expect(textarea).toHaveAccessibleDescription("Comment cannot be empty.");
+
+    expect(
+      screen.getByText("Comment cannot be empty.", {
+        selector: '[aria-live="assertive"]',
+      }),
+    ).toBeInTheDocument();
   });
 
   it("submits trimmed text and clears the textarea on success", async () => {
@@ -107,5 +119,60 @@ describe("CommentForm", () => {
           .hasAttribute("disabled"),
       ).toBe(false);
     });
+  });
+
+  it("rejects comments exceeding 280 characters", () => {
+    const onSubmit = vi.fn();
+
+    render(<CommentForm onSubmit={onSubmit} />);
+
+    const textarea = screen.getByRole("textbox", {
+      name: "Your comment",
+    });
+
+    fireEvent.change(textarea, {
+      target: { value: "a".repeat(281) },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    expect(textarea).toHaveAttribute("aria-invalid", "true");
+
+    expect(textarea).toHaveAccessibleDescription(
+      "Comment cannot exceed 280 characters.",
+    );
+
+    expect(
+      screen.getByText("Comment cannot exceed 280 characters.", {
+        selector: '[aria-live="assertive"]',
+      }),
+    ).toBeInTheDocument();
+
+    expect(textarea).toHaveValue("a".repeat(281));
+  });
+
+  it("accepts exactly 280 characters after trimming", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const text = "a".repeat(280);
+
+    render(<CommentForm onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Your comment" }), {
+      target: { value: `  ${text}  ` },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
+
+    expect(
+      await screen.findByText("Comment added successfully."),
+    ).toBeInTheDocument();
+
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith(text);
+
+    expect(screen.getByRole("textbox", { name: "Your comment" })).toHaveValue(
+      "",
+    );
   });
 });

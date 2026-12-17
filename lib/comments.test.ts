@@ -157,6 +157,40 @@ describe("Recipe comments API service", () => {
     ).rejects.toThrow();
   });
 
+  it("rejects comments exceeding 280 characters without fetching", async () => {
+    const mockFetch = vi.fn();
+
+    vi.stubGlobal("fetch", mockFetch);
+
+    await expect(
+      addRecipeComment(RECIPE_ID, "a".repeat(281), credentials),
+    ).rejects.toMatchObject({
+      name: "CommentApiError",
+      status: 400,
+      message: "Comment cannot exceed 280 characters.",
+    });
+
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("accepts exactly 280 characters after trimming", async () => {
+    const text = "a".repeat(280);
+    const expectedComment = { ...comment, text };
+    const mockFetch = mockResponse(expectedComment, 201);
+
+    await expect(
+      addRecipeComment(RECIPE_ID, `  ${text}  `, credentials),
+    ).resolves.toEqual(expectedComment);
+
+    expect(mockFetch).toHaveBeenCalledExactlyOnceWith(
+      URL,
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ text }),
+      }),
+    );
+  });
+
   it("does not expose unnecessary author information", async () => {
     mockResponse([
       {

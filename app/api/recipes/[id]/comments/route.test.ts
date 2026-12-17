@@ -187,4 +187,40 @@ describe("Recipe comments route", () => {
       message: "Unable to load or submit comments. Please try again.",
     });
   });
+  it("rejects oversized comments before calling the API service", async () => {
+    vi.stubEnv("NOROFF_API_KEY", "test-api-key");
+
+    const response = await POST(
+      postRequest({ text: "a".repeat(281) }),
+      context,
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      message: "Comment cannot exceed 280 characters.",
+    });
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(addRecipeComment).not.toHaveBeenCalled();
+  });
+
+  it("accepts exactly 280 characters after trimming", async () => {
+    vi.stubEnv("NOROFF_API_KEY", "test-api-key");
+
+    const text = "a".repeat(280);
+    const expectedComment = { ...comment, text };
+
+    vi.mocked(addRecipeComment).mockResolvedValue(expectedComment);
+
+    const response = await POST(postRequest({ text: `  ${text}  ` }), context);
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({
+      data: expectedComment,
+    });
+
+    expect(addRecipeComment).toHaveBeenCalledExactlyOnceWith(RECIPE_ID, text, {
+      accessToken: "test-token",
+      apiKey: "test-api-key",
+    });
+  });
 });

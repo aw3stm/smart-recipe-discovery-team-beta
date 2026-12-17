@@ -132,7 +132,7 @@ describe("RecipeComments", () => {
 
     expect(await screen.findByRole("alert")).toHaveProperty(
       "textContent",
-      "Unable to load comments. Please try again.",
+      "Unable to load comments. Refresh the page to try again.",
     );
   });
 
@@ -204,7 +204,7 @@ describe("RecipeComments", () => {
     expect(items[1].textContent).toContain(comment.text);
   });
 
-  it("preserves existing comments when posting fails", async () => {
+  it("preserves existing comments when the session expires", async () => {
     logIn();
 
     vi.stubGlobal(
@@ -221,9 +221,17 @@ describe("RecipeComments", () => {
 
     submitComment(newComment.text);
 
-    expect(await screen.findByRole("alert")).toHaveProperty(
-      "textContent",
-      "Unable to add comment. Please try again.",
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Your session has expired. Please log in again.",
+    );
+
+    expect(screen.getByRole("link", { name: "Log in again" })).toHaveAttribute(
+      "href",
+      "/login",
+    );
+
+    expect(screen.getByRole("textbox", { name: "Your comment" })).toHaveValue(
+      newComment.text,
     );
 
     const list = within(screen.getByRole("list"));
@@ -236,6 +244,45 @@ describe("RecipeComments", () => {
       newComment.text,
     );
   });
+
+  it.each([403, 502])(
+    "preserves comments and the draft when submission fails with HTTP %i",
+    async (status) => {
+      logIn();
+
+      vi.stubGlobal(
+        "fetch",
+        vi
+          .fn()
+          .mockResolvedValueOnce(response([comment]))
+          .mockResolvedValueOnce(response(null, status)),
+      );
+
+      render(<RecipeComments recipeId={RECIPE_ID} />);
+
+      await screen.findByText(comment.text);
+
+      submitComment(newComment.text);
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Unable to add comment. Please try again.",
+      );
+
+      expect(
+        screen.queryByRole("link", { name: "Log in again" }),
+      ).not.toBeInTheDocument();
+
+      expect(screen.getByRole("textbox", { name: "Your comment" })).toHaveValue(
+        newComment.text,
+      );
+
+      const list = within(screen.getByRole("list"));
+
+      expect(list.getByText(comment.text)).toBeInTheDocument();
+      expect(list.queryByText(newComment.text)).not.toBeInTheDocument();
+      expect(list.getAllByRole("listitem")).toHaveLength(1);
+    },
+  );
 
   it("does not lose or duplicate a new comment when GET finishes after POST", async () => {
     logIn();

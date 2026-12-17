@@ -4,6 +4,7 @@ import {
   addRecipeComment,
   CommentApiError,
 } from "@/lib/comments";
+import { validateComment } from "@/lib/comment-validation";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -66,10 +67,15 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     typeof body !== "object" ||
     body === null ||
     !("text" in body) ||
-    typeof body.text !== "string" ||
-    !body.text.trim()
+    typeof body.text !== "string"
   ) {
     return json({ message: "Comment cannot be empty." }, 400);
+  }
+
+  const validationError = validateComment(body.text);
+
+  if (validationError) {
+    return json({ message: validationError }, 400);
   }
 
   const apiKey = process.env.NOROFF_API_KEY?.trim();

@@ -77,6 +77,10 @@ function RecipeCommentsContent({ recipeId }: RecipeCommentsProps) {
       body: JSON.stringify({ text }),
     });
 
+    if (response.status === 401) {
+      throw new Error("COMMENT_SESSION_EXPIRED");
+    }
+
     if (!response.ok) {
       throw new Error("Failed to add comment.");
     }
@@ -108,10 +112,9 @@ function RecipeCommentsContent({ recipeId }: RecipeCommentsProps) {
 
       {status === "error" && (
         <p role="alert" className="text-sm text-red-600">
-          Unable to load comments. Please try again.
+          Unable to load comments. Refresh the page to try again.
         </p>
       )}
-
       {(status === "success" || comments.length > 0) && (
         <CommentList comments={comments} />
       )}

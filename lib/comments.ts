@@ -1,4 +1,5 @@
 import type { RecipeComment } from "@/types/RecipeComment";
+import { validateComment } from "./comment-validation";
 
 const BASE_API = "https://v2.api.noroff.dev/recipe-book/recipes";
 
@@ -132,9 +133,10 @@ export async function addRecipeComment(
 ): Promise<RecipeComment> {
   const url = getCommentsUrl(recipeId);
   const trimmedText = text.trim();
+  const validationError = validateComment(trimmedText);
 
-  if (!trimmedText) {
-    throw new CommentApiError("Comment cannot be empty.", 400);
+  if (validationError) {
+    throw new CommentApiError(validationError, 400);
   }
 
   if (!credentials.accessToken.trim()) {
