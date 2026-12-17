@@ -118,7 +118,7 @@ describe("CommentList", () => {
       ).toHaveLength(1);
       expect(
         screen.getByRole("button", {
-          name: "Edit your comment from 17 Dec 2026",
+          name: "Edit your comment: This was delicious!",
         }),
       ).toBeInTheDocument();
     });
@@ -227,6 +227,64 @@ describe("CommentList", () => {
       await waitFor(() => {
         expect(screen.queryByRole("textbox")).toBeNull();
       });
+    });
+
+    it("shortens long comments in the button labels", () => {
+      render(
+        <CommentList
+          comments={[{ ...comment, text: "a".repeat(60) }]}
+          currentUserName="test_user"
+          onUpdate={vi.fn()}
+          onDelete={vi.fn()}
+        />,
+      );
+
+      expect(
+        screen.getByRole("button", {
+          name: `Delete your comment: ${"a".repeat(40)}...`,
+        }),
+      ).toBeInTheDocument();
+    });
+
+    it("announces when a comment is updated or deleted", async () => {
+      renderOwn();
+
+      fireEvent.click(
+        screen.getByRole("button", { name: /^Edit your comment/ }),
+      );
+      fireEvent.change(screen.getByRole("textbox"), {
+        target: { value: "Even better" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Save comment" }));
+
+      expect(await screen.findByRole("status")).toHaveTextContent(
+        "Comment updated.",
+      );
+
+      fireEvent.click(
+        screen.getByRole("button", { name: /^Delete your comment/ }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Confirm delete" }));
+
+      await waitFor(() => {
+        expect(screen.getByRole("status")).toHaveTextContent(
+          "Comment deleted.",
+        );
+      });
+    });
+
+    it("closes the editor without saving when the text is unchanged", async () => {
+      const { onUpdate } = renderOwn();
+
+      fireEvent.click(
+        screen.getByRole("button", { name: /^Edit your comment/ }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Save comment" }));
+
+      await waitFor(() => {
+        expect(screen.queryByRole("textbox")).toBeNull();
+      });
+      expect(onUpdate).not.toHaveBeenCalled();
     });
 
     it("disables other actions while one comment is being edited", () => {

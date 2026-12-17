@@ -335,6 +335,18 @@ describe("Own comment edit and delete", () => {
     },
   );
 
+  it("rejects an invalid recipe ID before editing", async () => {
+    const mockFetch = vi.fn();
+
+    vi.stubGlobal("fetch", mockFetch);
+
+    await expect(
+      updateRecipeComment("invalid-id", COMMENT_ID, "Even better", credentials),
+    ).rejects.toMatchObject({ status: 400 });
+
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
   it("deletes a comment with authenticated headers", async () => {
     const mockFetch = vi.fn().mockResolvedValue({ ok: true, status: 204 });
 

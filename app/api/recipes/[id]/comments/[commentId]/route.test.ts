@@ -79,6 +79,21 @@ describe("Single recipe comment route", () => {
     );
   });
 
+  it("rejects an updated comment with another ID", async () => {
+    vi.stubEnv("NOROFF_API_KEY", "test-api-key");
+    vi.mocked(updateRecipeComment).mockResolvedValue({
+      ...comment,
+      id: "00000000-0000-4000-8000-000000000003",
+    });
+
+    const response = await PUT(
+      request("PUT", { text: "Even better" }),
+      context,
+    );
+
+    expect(response.status).toBe(502);
+  });
+
   it("deletes a comment using server-side credentials", async () => {
     vi.stubEnv("NOROFF_API_KEY", "test-api-key");
     vi.mocked(deleteRecipeComment).mockResolvedValue();
