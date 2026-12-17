@@ -298,6 +298,40 @@ describe("FavoriteButton", () => {
     expect(getFavorites()).toEqual([]);
   });
 
+  it("is disabled while its favorite request is in flight", async () => {
+    logIn();
+    let finishSave: (response: Response) => void = () => {};
+    const mockFetch = vi.fn((_url: string, init?: RequestInit) =>
+      init?.method
+        ? new Promise<Response>((resolve) => {
+            finishSave = resolve;
+          })
+        : Promise.resolve(
+            new Response(JSON.stringify({ data: [] }), { status: 200 }),
+          ),
+    );
+    vi.stubGlobal("fetch", mockFetch);
+
+    render(<FavoriteButton {...recipeProps} />, { wrapper });
+
+    const button = screen.getByRole("button", { name: accessibleName });
+    await waitFor(() => expect(button).toBeEnabled());
+
+    fireEvent.click(button);
+    fireEvent.click(button);
+
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-pressed", "true");
+
+    finishSave(new Response(null, { status: 204 }));
+
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(button).toHaveAttribute("aria-pressed", "true");
+    expect(
+      mockFetch.mock.calls.filter(([, init]) => init?.method),
+    ).toHaveLength(1);
+  });
+
   it("is disabled while account favorites load", () => {
     logIn();
     vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));

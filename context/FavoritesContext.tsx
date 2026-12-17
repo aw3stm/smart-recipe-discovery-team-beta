@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -23,6 +24,7 @@ const LOAD_ERROR = "Could not load favorites. Please try again.";
 interface FavoritesContextType {
   favoriteIds: string[];
   favoriteRecipes: Recipe[] | null;
+  pendingIds: string[];
   isLoading: boolean;
   error: string | null;
   toggleFavorite: (recipeId: string) => Promise<boolean>;
@@ -54,6 +56,9 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   const [localIds, setLocalIds] = useState<string[] | null | undefined>();
   const [account, setAccount] = useState<AccountFavorites | null>(null);
   const [loadCount, setLoadCount] = useState(0);
+  const [pendingIds, setPendingIds] = useState<string[]>([]);
+  // A ref, so two clicks in the same render cannot both start a request.
+  const pending = useRef(new Set<string>());
 
   const loaded = user && account?.user === user ? account : null;
   const accountIds = loaded?.ids ?? null;
@@ -140,6 +145,10 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
       return false;
     }
 
+    if (pending.current.has(recipeId)) {
+      return true;
+    }
+
     function flip(current: AccountFavorites | null) {
       return current?.user === user && current.ids
         ? { ...current, ids: toggled(current.ids, recipeId) }
@@ -149,6 +158,8 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     const isSaving = !accountIds.includes(recipeId);
 
     setAccount(flip);
+    pending.current.add(recipeId);
+    setPendingIds([...pending.current]);
 
     try {
       if (isSaving) {
@@ -165,6 +176,9 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     } catch {
       setAccount(flip);
       return false;
+    } finally {
+      pending.current.delete(recipeId);
+      setPendingIds([...pending.current]);
     }
   }
 
@@ -173,6 +187,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
       value={{
         favoriteIds,
         favoriteRecipes,
+        pendingIds,
         isLoading,
         error,
         toggleFavorite,

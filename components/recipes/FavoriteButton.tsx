@@ -16,7 +16,7 @@ export default function FavoriteButton({
   recipeTitle,
   className,
 }: FavoriteButtonProps) {
-  const { favoriteIds, isLoading, toggleFavorite } = useFavorites();
+  const { favoriteIds, isLoading, pendingIds, toggleFavorite } = useFavorites();
   const [error, setError] = useState<string | null>(null);
   const isFavorite = favoriteIds.includes(recipeId);
 
@@ -32,7 +32,7 @@ export default function FavoriteButton({
         variant="icon"
         className={`bg-clip-content p-0.5! shadow-none! ${className ?? ""}`}
         onClick={handleClick}
-        disabled={isLoading}
+        disabled={isLoading || pendingIds.includes(recipeId)}
         aria-label={`Favorite ${recipeTitle}`}
         aria-pressed={isFavorite}
       >

@@ -204,6 +204,43 @@ describe("useFavorites", () => {
     expect(getFavorites()).toEqual([]);
   });
 
+  it("ignores a second toggle while the first request is in flight", async () => {
+    logIn();
+    let finishSave: (response: Response) => void = () => {};
+    const mockFetch = vi.fn((_url: string, init?: RequestInit) =>
+      init?.method
+        ? new Promise<Response>((resolve) => {
+            finishSave = resolve;
+          })
+        : Promise.resolve(
+            new Response(JSON.stringify({ data: [] }), { status: 200 }),
+          ),
+    );
+    vi.stubGlobal("fetch", mockFetch);
+    const { result } = renderHook(() => useFavorites(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    let first: Promise<boolean> = Promise.resolve(false);
+    act(() => {
+      first = result.current.toggleFavorite(RECIPE_ID);
+      void result.current.toggleFavorite(RECIPE_ID);
+    });
+
+    expect(result.current.pendingIds).toEqual([RECIPE_ID]);
+    expect(result.current.favoriteIds).toEqual([RECIPE_ID]);
+
+    await act(async () => {
+      finishSave(new Response(null, { status: 204 }));
+      await first;
+    });
+
+    expect(
+      mockFetch.mock.calls.filter(([, init]) => init?.method),
+    ).toHaveLength(1);
+    expect(result.current.favoriteIds).toEqual([RECIPE_ID]);
+    expect(result.current.pendingIds).toEqual([]);
+  });
+
   it("lists the account's favorite recipes from the API", async () => {
     logIn();
     stubFavoritesRoute([RECIPE_ID]);
