@@ -11,7 +11,8 @@ export default function CookieSettingsButton() {
     <>
       <Button
         variant="secondary"
-        size="md"
+        size="sm"
+        className="min-h-11"
         onClick={() => setShowPreferences(true)}
       >
         Cookie Settings
