@@ -99,6 +99,21 @@
     font-weight: 600;
   }
 
+  /* ---------- Form focus ---------- */
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    border-color: var(--color-primary);
+  }
+
+  /* Checkboxes/radios get the primary color too */
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--color-primary);
+  }
+
   /* Desktop från 768px */
   @media (width >= 48rem) {
     h1 {

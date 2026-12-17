@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import RecipeCard from "./RecipeCard";
 import type { Recipe } from "@/types/Recipe";
 
@@ -150,6 +150,39 @@ describe("RecipeCard", () => {
   it("displays a fallback image when the recipe image URL is missing", () => {
     render(<RecipeCard recipe={recipeWithoutImage} />);
     expect(screen.getByRole("img")).toHaveAttribute(
+      "src",
+      expect.stringContaining(
+        encodeURIComponent("/images/fallback-image.webp"),
+      ),
+    );
+  });
+
+  it("displays the fallback image when the recipe has no image", () => {
+    const recipeWithNullImage = {
+      ...mockRecipe,
+      image: null,
+    } as unknown as Recipe;
+
+    render(<RecipeCard recipe={recipeWithNullImage} />);
+    expect(screen.getByRole("img")).toHaveAttribute(
+      "src",
+      expect.stringContaining(
+        encodeURIComponent("/images/fallback-image.webp"),
+      ),
+    );
+  });
+
+  it("switches to the fallback image when the recipe image fails to load", () => {
+    render(<RecipeCard recipe={mockRecipe} />);
+    const image = screen.getByAltText(mockRecipe.image.alt);
+    expect(image).toHaveAttribute(
+      "src",
+      expect.stringContaining(encodeURIComponent(mockRecipe.image.url)),
+    );
+
+    fireEvent.error(image);
+
+    expect(screen.getByAltText(mockRecipe.image.alt)).toHaveAttribute(
       "src",
       expect.stringContaining(
         encodeURIComponent("/images/fallback-image.webp"),

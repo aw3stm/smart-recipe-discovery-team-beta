@@ -52,7 +52,7 @@ export interface PantryItemsResponse {
 
 export interface PantryItemResponse {
   data: PantryItem;
-  meta: Record<string, never>;
+  meta: Record<string, unknown>;
 }
 
 export interface PantryListOptions {
