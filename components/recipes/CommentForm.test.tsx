@@ -175,4 +175,82 @@ describe("CommentForm", () => {
       "",
     );
   });
+
+  describe("when editing a comment", () => {
+    it("starts with the comment text and save and cancel buttons", () => {
+      render(
+        <CommentForm
+          initialText="Great recipe!"
+          onSubmit={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+
+      expect(
+        screen.getByRole("textbox", { name: "Edit your comment" }),
+      ).toHaveValue("Great recipe!");
+      expect(
+        screen.getByRole("button", { name: "Save comment" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Cancel editing" }),
+      ).toBeInTheDocument();
+    });
+
+    it("saves trimmed text", async () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+
+      render(
+        <CommentForm
+          initialText="Great recipe!"
+          onSubmit={onSubmit}
+          onCancel={vi.fn()}
+        />,
+      );
+
+      fireEvent.change(screen.getByRole("textbox"), {
+        target: { value: "  Even better with lemon  " },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Save comment" }));
+
+      await waitFor(() => {
+        expect(onSubmit).toHaveBeenCalledWith("Even better with lemon");
+      });
+    });
+
+    it("cancels without saving", () => {
+      const onSubmit = vi.fn();
+      const onCancel = vi.fn();
+
+      render(
+        <CommentForm
+          initialText="Great recipe!"
+          onSubmit={onSubmit}
+          onCancel={onCancel}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Cancel editing" }));
+
+      expect(onCancel).toHaveBeenCalledOnce();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it("keeps the text and shows an error when saving fails", async () => {
+      render(
+        <CommentForm
+          initialText="Great recipe!"
+          onSubmit={vi.fn().mockRejectedValue(new Error("Failed"))}
+          onCancel={vi.fn()}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Save comment" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Unable to save comment. Please try again.",
+      );
+      expect(screen.getByRole("textbox")).toHaveValue("Great recipe!");
+    });
+  });
 });
