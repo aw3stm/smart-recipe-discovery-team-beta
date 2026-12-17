@@ -6,6 +6,8 @@ import type { CreatePantryItemData } from "@/types/Pantry";
 import { groupPantryItems } from "@/lib/pantry-grouping";
 import EmptyState from "@/components/states/EmptyState";
 import { Button } from "@/components/ui/Button";
+import EditIcon from "@/components/icons/EditIcon";
+import DeleteIcon from "@/components/icons/DeleteIcon";
 import PantryItemForm from "./PantryItemForm";
 
 interface PantryListProps {
@@ -44,21 +46,31 @@ export default function PantryList({
   }
 
   return (
-    <section aria-label="Pantry ingredients" className="space-y-4">
+    <section
+      aria-label="Pantry ingredients"
+      className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:grid-cols-3"
+    >
       {groups.map(({ category, items }) => (
-        <div key={category} className="space-y-2">
-          <h2>{category}</h2>
+        <div
+          key={category}
+          className="min-w-0 rounded-lg bg-foreground shadow-md lg:min-h-96"
+        >
+          <h2 className="rounded-t-lg bg-primary px-4 py-3 text-base font-semibold text-white">
+            {category}
+          </h2>
 
-          <ul className="space-y-2">
+          <ul className="space-y-2 p-2">
             {items.map((item) => (
               <li
                 key={item.id}
-                className="space-y-3 rounded-lg border border-border bg-foreground p-3"
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 gap-y-2 rounded border border-border bg-foreground p-1"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="min-w-0 wrap-break-word">{item.name}</span>
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-sm">
+                  <span className="min-w-0 font-semibold wrap-break-word">
+                    {item.name}
+                  </span>
 
-                  <span>
+                  <span className="min-w-0 wrap-break-word">
                     {item.quantity} {item.unit}
                   </span>
                 </div>
@@ -66,20 +78,22 @@ export default function PantryList({
                 {action?.id === item.id &&
                 action.type === "edit" &&
                 onUpdate ? (
-                  <PantryItemForm
-                    initialItem={item}
-                    disabled={busy}
-                    onCancel={() => setAction(null)}
-                    onSubmit={async (data) => {
-                      await onUpdate(item.id, data);
-                      setAction(null);
-                    }}
-                  />
+                  <div className="col-span-full min-w-0 p-2">
+                    <PantryItemForm
+                      initialItem={item}
+                      disabled={busy}
+                      onCancel={() => setAction(null)}
+                      onSubmit={async (data) => {
+                        await onUpdate(item.id, data);
+                        setAction(null);
+                      }}
+                    />
+                  </div>
                 ) : action?.id === item.id && action.type === "delete" ? (
                   <div
                     role="group"
                     aria-label={`Delete ${item.name} confirmation`}
-                    className="space-y-3"
+                    className="col-span-full space-y-3 p-2"
                   >
                     <p>Remove {item.name} from your pantry?</p>
 
@@ -103,10 +117,10 @@ export default function PantryList({
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex items-center">
                     {onUpdate && (
                       <Button
-                        variant="secondary"
+                        variant="icon"
                         aria-label={`Edit ${item.name}`}
                         disabled={busy || action !== null}
                         onClick={() =>
@@ -115,15 +129,15 @@ export default function PantryList({
                             id: item.id,
                           })
                         }
-                        className="min-h-11 min-w-11"
+                        className="shrink-0 shadow-none"
                       >
-                        Edit
+                        <EditIcon />
                       </Button>
                     )}
 
                     {onDelete && (
                       <Button
-                        variant="secondary"
+                        variant="icon"
                         aria-label={`Delete ${item.name}`}
                         disabled={busy || action !== null}
                         onClick={() =>
@@ -132,9 +146,9 @@ export default function PantryList({
                             id: item.id,
                           })
                         }
-                        className="min-h-11 min-w-11"
+                        className="shrink-0 shadow-none"
                       >
-                        Delete
+                        <DeleteIcon />
                       </Button>
                     )}
                   </div>

@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { buttonStyles } from "@/components/ui/Button";
 import PantryView from "@/components/pantry/PantryView";
+import { BookIcon } from "@/components/icons/BookIcon";
+import ChevronLeftIcon from "@/components/icons/ChevronLeftIcon";
 
 export const metadata: Metadata = {
   title: "My Pantry | FlavorCraft",
@@ -21,11 +23,17 @@ export default async function PantryPage() {
 
   return (
     <>
-      <Link href="/" className={buttonStyles("ghost", "sm")}>
+      <Link href="/" className={`${buttonStyles("ghost", "sm")} min-h-11`}>
+        <ChevronLeftIcon />
         Back to recipes
       </Link>
 
-      <h1 className="mt-sm">My Pantry</h1>
+      <h1 className="mt-sm flex items-center gap-2">
+        <span className="inline-flex shrink-0 [&>svg]:size-7">
+          <BookIcon />
+        </span>
+        My Pantry
+      </h1>
       <div className="mt-8">
         <PantryView />
       </div>

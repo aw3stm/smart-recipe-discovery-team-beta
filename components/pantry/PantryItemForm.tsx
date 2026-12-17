@@ -94,7 +94,11 @@ export default function PantryItemForm({
     >
       <fieldset
         disabled={isSubmitting || disabled}
-        className="grid min-w-0 gap-4 sm:grid-cols-2"
+        className={
+          isEditing
+            ? "grid min-w-0 grid-cols-1 gap-3"
+            : "grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)]"
+        }
         onChange={() => setError("")}
       >
         <Input
@@ -156,11 +160,21 @@ export default function PantryItemForm({
 
       {error && <Alert variant="error" message={error} />}
 
-      <div className="flex flex-wrap gap-2">
+      <div
+        className={
+          isEditing
+            ? "flex flex-wrap gap-2"
+            : "flex flex-wrap justify-end gap-2"
+        }
+      >
         <Button
           type="submit"
           disabled={isSubmitting || disabled}
-          className="min-h-11 w-full sm:w-auto"
+          className={
+            isEditing
+              ? "min-h-11 w-full"
+              : "min-h-11 w-full sm:w-auto sm:min-w-44"
+          }
         >
           {isSubmitting ? "Saving..." : isEditing ? "Save changes" : "Add item"}
         </Button>

@@ -284,28 +284,41 @@ export default function PantryView() {
         </div>
       )}
 
-      <section
-        aria-labelledby="add-pantry-heading"
-        className="space-y-4 rounded-lg bg-foreground p-4"
-      >
-        <h2 id="add-pantry-heading">Add ingredient</h2>
-
-        {state.items.length === 0 && (
-          <p>Add your first ingredient to get started.</p>
-        )}
-
-        <PantryItemForm
-          disabled={isMutating}
-          onSubmit={(data) => mutate({ method: "POST", data })}
-        />
-      </section>
-
       <PantryList
         items={state.items}
         busy={isMutating}
         onUpdate={(id, data) => mutate({ method: "PUT", id, data })}
         onDelete={(id) => mutate({ method: "DELETE", id })}
       />
+
+      <section
+        aria-labelledby="add-pantry-heading"
+        className="rounded-lg bg-foreground shadow-md"
+      >
+        <h2
+          id="add-pantry-heading"
+          className="flex items-center gap-3 rounded-t-lg bg-primary px-4 py-3 text-base font-semibold text-white"
+        >
+          <span
+            aria-hidden="true"
+            className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-primary"
+          >
+            +
+          </span>
+          Add new items
+        </h2>
+
+        <div className="space-y-4 p-4">
+          {state.items.length === 0 && (
+            <p>Add your first ingredient to get started.</p>
+          )}
+
+          <PantryItemForm
+            disabled={isMutating}
+            onSubmit={(data) => mutate({ method: "POST", data })}
+          />
+        </div>
+      </section>
     </div>
   );
 }
