@@ -3,8 +3,12 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { PantryAccessError } from "./pantry-auth";
 import { PantryApiError } from "./pantry-error";
-import { validatePantryItem } from "./pantry-validation";
-import type { CreatePantryItemData, PantryItem } from "@/types/Pantry";
+import { validatePantryItem, validatePantryUpdate } from "./pantry-validation";
+import type {
+  CreatePantryItemData,
+  PantryItem,
+  UpdatePantryItemData,
+} from "@/types/Pantry";
 import type { PantryListItem } from "@/types/PantryListItem";
 
 export function json(data: unknown, status = 200) {
@@ -59,6 +63,26 @@ export async function readPantryPayload(
     quantity: data.quantity,
     unit: data.unit.trim(),
     category: data.category,
+  };
+}
+
+export async function readPantryUpdatePayload(
+  request: Request,
+): Promise<UpdatePantryItemData> {
+  const body: unknown = await request.json().catch(() => null);
+  const error = validatePantryUpdate(body);
+
+  if (error) {
+    throw new PantryApiError(error, "validation", 400);
+  }
+
+  // Validation guarantees at least one writable field and checks every supplied value.
+  const data = body as UpdatePantryItemData;
+
+  return {
+    ...data,
+    ...(data.name !== undefined ? { name: data.name.trim() } : {}),
+    ...(data.unit !== undefined ? { unit: data.unit.trim() } : {}),
   };
 }
 

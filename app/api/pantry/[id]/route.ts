@@ -4,7 +4,7 @@ import {
   json,
   invalidResponse,
   toListItem,
-  readPantryPayload,
+  readPantryUpdatePayload,
   handlePantryError,
 } from "@/lib/pantry-route";
 
@@ -16,7 +16,7 @@ export async function PUT(request: Request, { params }: RouteContext) {
   try {
     const credentials = await getPantryCredentials();
     const { id } = await params;
-    const data = await readPantryPayload(request);
+    const data = await readPantryUpdatePayload(request);
 
     const result = await updatePantryItem(credentials, id, data);
 

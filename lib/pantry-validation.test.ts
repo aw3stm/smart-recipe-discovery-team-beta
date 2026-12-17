@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validatePantryItem } from "./pantry-validation";
+import { validatePantryItem, validatePantryUpdate } from "./pantry-validation";
 
 const validItem = {
   name: "Tomatoes",
@@ -7,6 +7,69 @@ const validItem = {
   unit: "whole",
   category: "Produce",
 };
+
+describe("Pantry partial update validation", () => {
+  it.each([
+    { name: " Tomatoes " },
+    { quantity: 0.5 },
+    { unit: " kg " },
+    { category: "Produce" },
+    { name: "Tomatoes", quantity: 2 },
+    { name: ` ${"a".repeat(100)} `, unit: ` ${"a".repeat(50)} ` },
+    validItem,
+  ])("accepts valid supplied fields %j", (value) => {
+    expect(validatePantryUpdate(value)).toBeNull();
+  });
+
+  it.each([
+    {},
+    null,
+    undefined,
+    [],
+    "invalid",
+    { owner: "someone" },
+    { quantity: 2, extra: true },
+  ])("rejects empty, malformed or unknown-field updates %j", (value) => {
+    expect(validatePantryUpdate(value)).toBe("Invalid pantry item.");
+  });
+
+  it.each([
+    { name: " " },
+    { name: null },
+    { name: undefined },
+    { name: "a".repeat(101) },
+    { quantity: 0 },
+    { quantity: -1 },
+    { quantity: NaN },
+    { quantity: Infinity },
+    { quantity: "2" },
+    { quantity: null },
+    { quantity: undefined },
+    { unit: " " },
+    { unit: null },
+    { unit: undefined },
+    { unit: "a".repeat(51) },
+    { category: "Invalid" },
+    { category: null },
+    { category: undefined },
+    { name: "Tomatoes", quantity: 0 },
+  ])("applies the existing field rules to partial updates %j", (value) => {
+    expect(validatePantryUpdate(value)).toBe(
+      validatePantryItem({ ...validItem, ...value }),
+    );
+    expect(validatePantryUpdate(value)).not.toBeNull();
+  });
+
+  it.each(["name", "quantity", "unit", "category"])(
+    "still requires %s for creation",
+    (field) => {
+      const value = Object.fromEntries(
+        Object.entries(validItem).filter(([key]) => key !== field),
+      );
+      expect(validatePantryItem(value)).not.toBeNull();
+    },
+  );
+});
 
 describe("Pantry item validation", () => {
   it("accepts a valid pantry item", () => {

@@ -86,6 +86,84 @@ beforeEach(() => {
 });
 
 describe("Pantry mutation routes", () => {
+  it.each([
+    [{ quantity: 0.5 }, { quantity: 0.5 }],
+    [{ name: " Milk " }, { name: "Milk" }],
+    [{ unit: " litres " }, { unit: "litres" }],
+    [{ category: "Dairy" }, { category: "Dairy" }],
+    [
+      { name: " Milk ", unit: " litres " },
+      { name: "Milk", unit: "litres" },
+    ],
+  ])(
+    "forwards only supplied, normalized PUT fields %j",
+    async (payload, normalized) => {
+      vi.mocked(updatePantryItem).mockResolvedValue({
+        data: { ...apiItem, ...normalized },
+        meta: {},
+      });
+      const response = await PUT(request("PUT", payload), context);
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({
+        data: { ...item, ...normalized },
+      });
+      expect(updatePantryItem).toHaveBeenCalledExactlyOnceWith(
+        credentials,
+        item.id,
+        normalized,
+      );
+    },
+  );
+
+  it.each([
+    {},
+    null,
+    [],
+    { owner: "someone" },
+    { quantity: 2, owner: "someone" },
+    { name: " " },
+    { name: "a".repeat(101) },
+    { quantity: 0 },
+    { quantity: -1 },
+    { quantity: "2" },
+    { quantity: null },
+    { unit: " " },
+    { unit: "a".repeat(51) },
+    { category: "Invalid" },
+  ])(
+    "rejects invalid partial PUT payloads %j before calling the service",
+    async (payload) => {
+      const response = await PUT(request("PUT", payload), context);
+      expect(response.status).toBe(400);
+      expect(updatePantryItem).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rejects malformed PUT JSON before calling the service", async () => {
+    const response = await PUT(
+      new Request("http://localhost/api/pantry", {
+        method: "PUT",
+        body: "{invalid",
+      }),
+      context,
+    );
+    expect(response.status).toBe(400);
+    expect(updatePantryItem).not.toHaveBeenCalled();
+  });
+
+  it.each(["name", "quantity", "unit", "category"])(
+    "still rejects POST without %s",
+    async (field) => {
+      const payload = Object.fromEntries(
+        Object.entries(data).filter(([key]) => key !== field),
+      );
+      const response = await POST(request("POST", payload));
+      expect(response.status).toBe(400);
+      expect(createPantryItem).not.toHaveBeenCalled();
+    },
+  );
+
   it("creates an item and returns only client-safe fields", async () => {
     const response = await POST(request("POST", data));
 
