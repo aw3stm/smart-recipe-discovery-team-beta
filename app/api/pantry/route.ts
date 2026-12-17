@@ -1,44 +1,16 @@
-import { NextResponse } from "next/server";
-import { getPantryCredentials, PantryAccessError } from "@/lib/pantry-auth";
-import { getPantryItems, PantryApiError } from "@/lib/pantry";
-import type { PantryItem } from "@/types/Pantry";
+import { getPantryCredentials } from "@/lib/pantry-auth";
+import { getPantryItems, createPantryItem } from "@/lib/pantry";
+import {
+  json,
+  invalidResponse,
+  toListItem,
+  readPantryPayload,
+  handlePantryError,
+} from "@/lib/pantry-route";
 import type { PantryListItem } from "@/types/PantryListItem";
 
 const PAGE_LIMIT = 100;
 const MAX_PAGES = 100;
-
-function json(data: unknown, status = 200) {
-  return NextResponse.json(data, {
-    status,
-    headers: {
-      "Cache-Control": "private, no-store",
-    },
-  });
-}
-
-function invalidResponse(): never {
-  throw new PantryApiError("Invalid pantry API response.", "response");
-}
-
-function toListItem(item: PantryItem): PantryListItem {
-  if (
-    typeof item.name !== "string" ||
-    typeof item.quantity !== "number" ||
-    !Number.isFinite(item.quantity) ||
-    typeof item.unit !== "string" ||
-    typeof item.category !== "string"
-  ) {
-    invalidResponse();
-  }
-
-  return {
-    id: item.id,
-    name: item.name,
-    quantity: item.quantity,
-    unit: item.unit,
-    category: item.category,
-  };
-}
 
 export async function GET() {
   try {
@@ -77,32 +49,25 @@ export async function GET() {
 
     invalidResponse();
   } catch (error) {
-    if (error instanceof PantryAccessError) {
-      return json({ message: error.message }, error.status);
-    }
+    return handlePantryError(
+      error,
+      "Unable to load your pantry. Please try again.",
+    );
+  }
+}
 
-    if (error instanceof PantryApiError) {
-      switch (error.status) {
-        case 401:
-          return json({ message: "Please log in to access your pantry." }, 401);
+export async function POST(request: Request) {
+  try {
+    const credentials = await getPantryCredentials();
+    const data = await readPantryPayload(request);
 
-        case 403:
-          return json({ message: "Unable to access your pantry." }, 403);
+    const result = await createPantryItem(credentials, data);
 
-        case 429:
-          return json(
-            { message: "Too many requests. Please try again later." },
-            429,
-          );
-
-        default:
-          return json(
-            { message: "Unable to load your pantry. Please try again." },
-            502,
-          );
-      }
-    }
-
-    return json({ message: "An unexpected pantry error occurred." }, 500);
+    return json({ data: toListItem(result.data) }, 201);
+  } catch (error) {
+    return handlePantryError(
+      error,
+      "Unable to save your pantry item. Please try again.",
+    );
   }
 }
