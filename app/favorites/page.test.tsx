@@ -2,12 +2,23 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { AuthProvider } from "@/context/AuthContext";
+import { FavoritesProvider } from "@/context/FavoritesContext";
 import { getAllRecipes } from "@/lib/api";
 import FavoritesPage from "./page";
 
 vi.mock("@/lib/api", () => ({
   getAllRecipes: vi.fn(),
 }));
+
+function wrapper({ children }: { children: ReactNode }) {
+  return (
+    <AuthProvider>
+      <FavoritesProvider>{children}</FavoritesProvider>
+    </AuthProvider>
+  );
+}
 
 describe("Favorites page", () => {
   beforeEach(() => {
@@ -17,7 +28,7 @@ describe("Favorites page", () => {
   });
 
   it("renders the favourites page heading", async () => {
-    render(await FavoritesPage());
+    render(await FavoritesPage(), { wrapper });
 
     expect(
       screen.getByRole("heading", {
@@ -28,7 +39,7 @@ describe("Favorites page", () => {
   });
 
   it("provides a navigation link back to the recipe feed", async () => {
-    render(await FavoritesPage());
+    render(await FavoritesPage(), { wrapper });
 
     expect(
       screen.getByRole("link", { name: "Back to recipes" }),
@@ -36,13 +47,13 @@ describe("Favorites page", () => {
   });
 
   it("fetches recipes using the API service", async () => {
-    render(await FavoritesPage());
+    render(await FavoritesPage(), { wrapper });
 
     expect(getAllRecipes).toHaveBeenCalledTimes(1);
   });
 
   it("renders the empty state with a link to browse recipes", async () => {
-    render(await FavoritesPage());
+    render(await FavoritesPage(), { wrapper });
 
     expect(screen.getByText("No favorites yet")).toBeInTheDocument();
 

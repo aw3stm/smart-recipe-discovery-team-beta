@@ -24,6 +24,7 @@ interface FavoritesContextType {
   isLoading: boolean;
   error: string | null;
   toggleFavorite: (recipeId: string) => Promise<boolean>;
+  retry: () => void;
 }
 
 interface AccountFavorites {
@@ -41,12 +42,13 @@ function toggled(ids: string[], recipeId: string) {
 
 export function FavoritesProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const [localIds, setLocalIds] = useState<string[] | null>([]);
+  const [localIds, setLocalIds] = useState<string[] | null | undefined>();
   const [account, setAccount] = useState<AccountFavorites | null>(null);
+  const [loadCount, setLoadCount] = useState(0);
 
   const loaded = user && account?.user === user ? account : null;
   const accountIds = loaded?.ids ?? null;
-  const isLoading = user !== null && loaded === null;
+  const isLoading = user ? loaded === null : localIds === undefined;
 
   const favoriteIds = (user ? accountIds : localIds) ?? [];
   const failedToLoad = user
@@ -94,7 +96,17 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     return () => {
       isCurrent = false;
     };
-  }, [user]);
+  }, [user, loadCount]);
+
+  function retry() {
+    if (!user) {
+      window.dispatchEvent(new Event("favorites-changed"));
+      return;
+    }
+
+    setAccount(null);
+    setLoadCount((count) => count + 1);
+  }
 
   async function toggleFavorite(recipeId: string) {
     if (!user) {
@@ -138,7 +150,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
 
   return (
     <FavoritesContext.Provider
-      value={{ favoriteIds, isLoading, error, toggleFavorite }}
+      value={{ favoriteIds, isLoading, error, toggleFavorite, retry }}
     >
       {children}
     </FavoritesContext.Provider>

@@ -1,9 +1,8 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import type { Recipe } from "@/types/Recipe";
-import { getFavorites } from "@/lib/favorites";
+import { useFavorites } from "@/context/FavoritesContext";
 import RecipeCard from "@/components/RecipeCard";
 import RecipeGrid from "@/components/RecipeGrid";
 import EmptyState from "@/components/states/EmptyState";
@@ -14,51 +13,17 @@ interface FavoritesViewProps {
   recipes: Recipe[];
 }
 
-function subscribe(callback: () => void) {
-  window.addEventListener("storage", callback);
-  window.addEventListener("favorites-changed", callback);
-
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener("favorites-changed", callback);
-  };
-}
-
-function getSnapshot(): string | null {
-  const favorites = getFavorites();
-
-  return favorites === null ? null : JSON.stringify(favorites);
-}
-
-function getServerSnapshot(): undefined {
-  return undefined;
-}
-
-function retryFavorites() {
-  window.dispatchEvent(new Event("favorites-changed"));
-}
-
 export default function FavoritesView({ recipes }: FavoritesViewProps) {
-  const snapshot = useSyncExternalStore(
-    subscribe,
-    getSnapshot,
-    getServerSnapshot,
-  );
+  const { favoriteIds, isLoading, error, retry } = useFavorites();
 
-  if (snapshot === undefined) {
+  if (isLoading) {
     return <LoadingState message="Loading favorites..." />;
   }
 
-  if (snapshot === null) {
-    return (
-      <ErrorState
-        message="Could not load favorites. Please try again."
-        onRetry={retryFavorites}
-      />
-    );
+  if (error) {
+    return <ErrorState message={error} onRetry={retry} />;
   }
 
-  const favoriteIds: string[] = JSON.parse(snapshot);
   const savedIds = new Set(favoriteIds);
 
   const favoriteRecipes = recipes.filter((recipe) => savedIds.has(recipe.id));

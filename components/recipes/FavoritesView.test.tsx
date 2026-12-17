@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { AuthProvider } from "@/context/AuthContext";
 import { FavoritesProvider } from "@/context/FavoritesContext";
@@ -62,6 +68,25 @@ function wrapper({ children }: { children: ReactNode }) {
   );
 }
 
+function logIn() {
+  localStorage.setItem(
+    "flavorcraft-user",
+    JSON.stringify({
+      name: "TestUser",
+      email: "test@stud.noroff.no",
+      avatar: { url: "", alt: "" },
+      banner: { url: "", alt: "" },
+    }),
+  );
+}
+
+function accountFavorites(ids: string[]) {
+  return new Response(
+    JSON.stringify({ data: ids.map((id) => ({ ...mockRecipe, id })) }),
+    { status: 200 },
+  );
+}
+
 describe("FavoritesView", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -70,6 +95,56 @@ describe("FavoritesView", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("displays account favorites when logged in", async () => {
+    logIn();
+    saveFavorites(["recipe-1"]);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) =>
+        init?.method
+          ? new Response(null, { status: 204 })
+          : accountFavorites(["recipe-2"]),
+      ),
+    );
+
+    render(<FavoritesView recipes={recipes} />, { wrapper });
+
+    expect(
+      await screen.findByRole("link", { name: "Tomato Soup" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+  });
+
+  it("displays a loading state while account favorites load", () => {
+    logIn();
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));
+
+    render(<FavoritesView recipes={recipes} />, { wrapper });
+
+    expect(screen.getByText("Loading favorites...")).toBeInTheDocument();
+  });
+
+  it("loads account favorites again after retrying a failed load", async () => {
+    logIn();
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 502 }))
+      .mockResolvedValue(accountFavorites(["recipe-1"]));
+    vi.stubGlobal("fetch", mockFetch);
+
+    render(<FavoritesView recipes={recipes} />, { wrapper });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("link", { name: "Margherita Pizza" }),
+      ).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("displays an empty state with a link to browse recipes", () => {
