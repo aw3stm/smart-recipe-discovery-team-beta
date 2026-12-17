@@ -251,7 +251,10 @@ export default function PantryView() {
       <div className="space-y-2">
         <p role="alert">Please log in to access your pantry.</p>
 
-        <Link href="/login" className="underline">
+        <Link
+          href="/login"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center underline"
+        >
           Log in
         </Link>
       </div>
@@ -260,10 +263,12 @@ export default function PantryView() {
 
   if (state.status === "error") {
     return (
-      <ErrorState
-        message="Could not load your pantry. Please try again."
-        onRetry={retry}
-      />
+      <div className="[&_button]:min-h-11 [&_button]:min-w-11">
+        <ErrorState
+          message="Could not load your pantry. Please try again."
+          onRetry={retry}
+        />
+      </div>
     );
   }
 
@@ -276,7 +281,7 @@ export default function PantryView() {
           {feedback.loginRequired && (
             <Link
               href="/login"
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center underline"
             >
               Log in
             </Link>

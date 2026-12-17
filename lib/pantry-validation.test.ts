@@ -19,6 +19,38 @@ describe("Pantry item validation", () => {
     );
   });
 
+  it.each(["a".repeat(100), `  ${"a".repeat(100)}  `])(
+    "accepts ingredient names at the trimmed limit",
+    (name) => {
+      expect(validatePantryItem({ ...validItem, name })).toBeNull();
+    },
+  );
+
+  it.each(["a".repeat(101), `  ${"a".repeat(101)}  `])(
+    "rejects ingredient names exceeding the limit",
+    (name) => {
+      expect(validatePantryItem({ ...validItem, name })).toBe(
+        "Ingredient name cannot exceed 100 characters.",
+      );
+    },
+  );
+
+  it.each(["a".repeat(50), `  ${"a".repeat(50)}  `])(
+    "accepts units at the trimmed limit",
+    (unit) => {
+      expect(validatePantryItem({ ...validItem, unit })).toBeNull();
+    },
+  );
+
+  it.each(["a".repeat(51), `  ${"a".repeat(51)}  `])(
+    "rejects units exceeding the limit",
+    (unit) => {
+      expect(validatePantryItem({ ...validItem, unit })).toBe(
+        "Unit cannot exceed 50 characters.",
+      );
+    },
+  );
+
   it.each([0, -1, NaN, Infinity, -Infinity, "2", null])(
     "rejects invalid quantity %j",
     (quantity) => {

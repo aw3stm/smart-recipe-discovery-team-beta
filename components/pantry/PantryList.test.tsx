@@ -10,6 +10,7 @@ import {
 } from "@testing-library/react";
 import type { PantryListItem } from "@/types/PantryListItem";
 import PantryList from "./PantryList";
+import { useState } from "react";
 
 const items: PantryListItem[] = [
   {
@@ -142,6 +143,8 @@ describe("PantryList", () => {
           name: "Edit pantry item",
         }),
       ).not.toBeInTheDocument();
+
+      expect(screen.getByRole("button", { name: "Edit Milk" })).toHaveFocus();
     });
   });
 
@@ -265,4 +268,100 @@ describe("PantryList", () => {
 
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
+
+  it("moves focus into the edit form and restores it on cancellation", () => {
+    render(<PantryList items={items} onUpdate={vi.fn()} />);
+
+    const editButton = screen.getByRole("button", {
+      name: "Edit Milk",
+    });
+
+    editButton.focus();
+    fireEvent.click(editButton);
+
+    const form = screen.getByRole("form", {
+      name: "Edit pantry item",
+    });
+
+    expect(within(form).getByLabelText("Ingredient name")).toHaveFocus();
+
+    fireEvent.click(within(form).getByRole("button", { name: "Cancel" }));
+
+    expect(screen.getByRole("button", { name: "Edit Milk" })).toHaveFocus();
+  });
+
+  it("focuses the safer deletion control and restores focus on cancellation", () => {
+    render(<PantryList items={items} onDelete={vi.fn()} />);
+
+    const deleteButton = screen.getByRole("button", {
+      name: "Delete Milk",
+    });
+
+    deleteButton.focus();
+    fireEvent.click(deleteButton);
+
+    const confirmation = screen.getByRole("group", {
+      name: "Delete Milk confirmation",
+    });
+
+    const cancelButton = within(confirmation).getByRole("button", {
+      name: "Cancel",
+    });
+
+    expect(cancelButton).toHaveFocus();
+
+    fireEvent.click(cancelButton);
+
+    expect(screen.getByRole("button", { name: "Delete Milk" })).toHaveFocus();
+  });
+
+  it.each([false, true])(
+    "restores focus after successful deletion (last item: %s)",
+    async (lastItem) => {
+      function TestPantry() {
+        const [currentItems, setCurrentItems] = useState(
+          lastItem ? [items[0]] : items,
+        );
+
+        return (
+          <PantryList
+            items={currentItems}
+            onDelete={async (id) => {
+              setCurrentItems((previous) =>
+                previous.filter((item) => item.id !== id),
+              );
+            }}
+          />
+        );
+      }
+
+      render(<TestPantry />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Delete Milk" }));
+
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Confirm delete",
+        }),
+      );
+
+      await waitFor(() => {
+        expect(screen.queryByText("Milk")).not.toBeInTheDocument();
+
+        if (lastItem) {
+          expect(
+            screen.getByRole("region", {
+              name: "Pantry ingredients",
+            }),
+          ).toHaveFocus();
+        } else {
+          expect(
+            screen.getByRole("button", {
+              name: "Delete Carrots",
+            }),
+          ).toHaveFocus();
+        }
+      });
+    },
+  );
 });

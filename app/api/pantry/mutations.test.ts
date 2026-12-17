@@ -210,4 +210,30 @@ describe("Pantry mutation routes", () => {
       message: "Unable to save your pantry item. Please try again.",
     });
   });
+
+  it.each([
+    ["name", 101, "Ingredient name cannot exceed 100 characters."],
+    ["unit", 51, "Unit cannot exceed 50 characters."],
+  ])(
+    "rejects oversized %s values before calling Noroff",
+    async (field, length, message) => {
+      const invalidData = {
+        ...data,
+        [field]: "a".repeat(length),
+      };
+
+      const postResponse = await POST(request("POST", invalidData));
+
+      expect(postResponse.status).toBe(400);
+      expect(await postResponse.json()).toEqual({ message });
+
+      const putResponse = await PUT(request("PUT", invalidData), context);
+
+      expect(putResponse.status).toBe(400);
+      expect(await putResponse.json()).toEqual({ message });
+
+      expect(createPantryItem).not.toHaveBeenCalled();
+      expect(updatePantryItem).not.toHaveBeenCalled();
+    },
+  );
 });

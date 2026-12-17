@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type SubmitEvent } from "react";
 import Input from "@/components/ui/form/Input";
 import { Button } from "@/components/ui/Button";
 import Alert from "@/components/ui/Alert";
@@ -29,12 +29,13 @@ export default function PantryItemForm({
   );
   const [unit, setUnit] = useState(initialItem?.unit ?? "");
   const [category, setCategory] = useState<string>(
-    initialItem
-      ? isPantryCategory(initialItem.category)
-        ? initialItem.category
-        : "Other"
+    initialItem && isPantryCategory(initialItem.category)
+      ? initialItem.category
       : "",
   );
+
+  const hasUnsupportedCategory =
+    initialItem !== undefined && !isPantryCategory(initialItem.category);
 
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -42,7 +43,7 @@ export default function PantryItemForm({
 
   const isEditing = Boolean(initialItem);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (submittingRef.current || disabled) return;
@@ -147,7 +148,11 @@ export default function PantryItemForm({
             required
             className="min-h-11 w-full rounded-[5px] bg-white p-2 inset-shadow-[0_2px_4px_rgba(0,0,0,0.20)] md:p-4"
           >
-            <option value="">Select category</option>
+            <option value="">
+              {hasUnsupportedCategory
+                ? "Choose a new category"
+                : "Select category"}
+            </option>
 
             {PANTRY_CATEGORIES.map((option) => (
               <option key={option} value={option}>
@@ -155,6 +160,12 @@ export default function PantryItemForm({
               </option>
             ))}
           </select>
+          {hasUnsupportedCategory && (
+            <p className="text-sm">
+              Current category: {initialItem.category}. Select an approved
+              category before saving.
+            </p>
+          )}
         </div>
       </fieldset>
 

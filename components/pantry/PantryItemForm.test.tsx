@@ -72,6 +72,81 @@ describe("PantryItemForm", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("requires explicit category selection for unsupported categories", () => {
+    const onSubmit = vi.fn();
+
+    render(
+      <PantryItemForm
+        initialItem={{ ...item, category: "Spices" }}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    expect(screen.getByLabelText("Category")).toHaveValue("");
+
+    expect(
+      screen.getByText(
+        "Current category: Spices. Select an approved category before saving.",
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Quantity"), {
+      target: { value: "3" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Please select a valid category.",
+    );
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("allows explicit replacement of an unsupported category", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <PantryItemForm
+        initialItem={{ ...item, category: "Spices" }}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Category"), {
+      target: { value: "Other" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledExactlyOnceWith({
+        ...item,
+        category: "Other",
+      });
+    });
+  });
+
+  it.each([
+    ["Ingredient name", 101, "Ingredient name cannot exceed 100 characters."],
+    ["Unit", 51, "Unit cannot exceed 50 characters."],
+  ])("rejects oversized %s values", (label, length, message) => {
+    const onSubmit = vi.fn();
+
+    render(<PantryItemForm onSubmit={onSubmit} />);
+
+    fillForm();
+
+    fireEvent.change(screen.getByLabelText(label), {
+      target: { value: "a".repeat(length) },
+    });
+
+    submit();
+
+    expect(screen.getByRole("alert")).toHaveTextContent(message);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it("announces an empty ingredient name error", () => {
     const onSubmit = vi.fn();
 
