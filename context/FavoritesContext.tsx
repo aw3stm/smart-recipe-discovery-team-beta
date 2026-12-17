@@ -18,8 +18,17 @@ import {
   removeAccountFavorite,
   saveAccountFavorite,
 } from "@/lib/account-favorites";
+import { FavoritesApiError } from "@/lib/favorites-error";
 
 const LOAD_ERROR = "Could not load favorites. Please try again.";
+const UPDATE_ERROR = "Could not update favorites. Please try again.";
+const SESSION_EXPIRED = "Your session has expired. Please log in again.";
+
+interface UpdateError {
+  recipeId: string;
+  message: string;
+  loginRequired: boolean;
+}
 
 interface FavoritesContextType {
   favoriteIds: string[];
@@ -27,6 +36,8 @@ interface FavoritesContextType {
   pendingIds: string[];
   isLoading: boolean;
   error: string | null;
+  loginRequired: boolean;
+  updateError: UpdateError | null;
   toggleFavorite: (recipeId: string) => Promise<boolean>;
   retry: () => void;
 }
@@ -35,6 +46,7 @@ interface AccountFavorites {
   user: AuthUser;
   ids: string[] | null;
   recipes: Recipe[];
+  expired?: boolean;
 }
 
 const FavoritesContext = createContext<FavoritesContextType | null>(null);
@@ -43,6 +55,10 @@ function withRecipe(current: AccountFavorites | null, recipe: Recipe) {
   return current && !current.recipes.some(({ id }) => id === recipe.id)
     ? { ...current, recipes: [...current.recipes, recipe] }
     : current;
+}
+
+function isExpired(error: unknown) {
+  return error instanceof FavoritesApiError && error.status === 401;
 }
 
 function toggled(ids: string[], recipeId: string) {
@@ -57,6 +73,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<AccountFavorites | null>(null);
   const [loadCount, setLoadCount] = useState(0);
   const [pendingIds, setPendingIds] = useState<string[]>([]);
+  const [updateError, setUpdateError] = useState<UpdateError | null>(null);
   // A ref, so two clicks in the same render cannot both start a request.
   const pending = useRef(new Set<string>());
 
@@ -68,7 +85,12 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   const failedToLoad = user
     ? loaded !== null && accountIds === null
     : localIds === null;
-  const error = failedToLoad ? LOAD_ERROR : null;
+  const loginRequired = failedToLoad && !!loaded?.expired;
+  const error = failedToLoad
+    ? loginRequired
+      ? SESSION_EXPIRED
+      : LOAD_ERROR
+    : null;
 
   // Logged in, the Favorites page shows the recipes the favorites API returns.
   const favoriteRecipes = user
@@ -107,7 +129,11 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     moveLocalFavoritesToAccount()
       .then(fetchAccountFavorites)
       .then((recipes) => ({ ids: recipes.map((recipe) => recipe.id), recipes }))
-      .catch(() => ({ ids: null, recipes: [] }))
+      .catch((error) => ({
+        ids: null,
+        recipes: [],
+        expired: isExpired(error),
+      }))
       .then((favorites) => {
         if (isCurrent) {
           setAccount({ user, ...favorites });
@@ -129,35 +155,60 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     setLoadCount((count) => count + 1);
   }
 
+  // Kept here, not in the button, so it survives the card remounting.
+  function fail(recipeId: string, expired = false) {
+    setUpdateError({
+      recipeId,
+      message: expired ? SESSION_EXPIRED : UPDATE_ERROR,
+      loginRequired: expired,
+    });
+    return false;
+  }
+
+  function succeed(recipeId: string) {
+    setUpdateError((current) =>
+      current?.recipeId === recipeId ? null : current,
+    );
+    return true;
+  }
+
   async function toggleFavorite(recipeId: string) {
     if (!user) {
       const favorites = getFavorites();
 
       if (favorites === null || !saveFavorites(toggled(favorites, recipeId))) {
-        return false;
+        return fail(recipeId);
       }
 
       window.dispatchEvent(new Event("favorites-changed"));
-      return true;
+      return succeed(recipeId);
     }
 
     if (accountIds === null) {
-      return false;
+      return fail(recipeId);
     }
 
     if (pending.current.has(recipeId)) {
       return true;
     }
 
-    function flip(current: AccountFavorites | null) {
-      return current?.user === user && current.ids
-        ? { ...current, ids: toggled(current.ids, recipeId) }
-        : current;
-    }
-
     const isSaving = !accountIds.includes(recipeId);
 
-    setAccount(flip);
+    function setSaved(saved: boolean) {
+      setAccount((current) =>
+        current?.user === user && current.ids
+          ? {
+              ...current,
+              ids: [
+                ...current.ids.filter((id) => id !== recipeId),
+                ...(saved ? [recipeId] : []),
+              ],
+            }
+          : current,
+      );
+    }
+
+    setSaved(isSaving);
     pending.current.add(recipeId);
     setPendingIds([...pending.current]);
 
@@ -172,10 +223,10 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
         await removeAccountFavorite(recipeId);
       }
 
-      return true;
-    } catch {
-      setAccount(flip);
-      return false;
+      return succeed(recipeId);
+    } catch (error) {
+      setSaved(!isSaving);
+      return fail(recipeId, isExpired(error));
     } finally {
       pending.current.delete(recipeId);
       setPendingIds([...pending.current]);
@@ -190,6 +241,8 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
         pendingIds,
         isLoading,
         error,
+        loginRequired,
+        updateError,
         toggleFavorite,
         retry,
       }}

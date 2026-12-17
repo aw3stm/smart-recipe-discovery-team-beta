@@ -168,6 +168,49 @@ describe("FavoritesView", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the error on the page when removing a favorite fails", async () => {
+    logIn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) =>
+        init?.method
+          ? new Response(null, { status: 502 })
+          : accountFavorites(["recipe-1"]),
+      ),
+    );
+
+    render(<FavoritesView recipes={recipes} />, { wrapper });
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Favorite Margherita Pizza" }),
+    );
+
+    expect(
+      await screen.findByText("Could not update favorites. Please try again."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Margherita Pizza" }),
+    ).toBeInTheDocument();
+  });
+
+  it("asks to log in again when the session has expired", async () => {
+    logIn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(null, { status: 401 })),
+    );
+
+    render(<FavoritesView recipes={recipes} />, { wrapper });
+
+    expect(
+      await screen.findByText("Your session has expired. Please log in again."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Log in again" })).toHaveAttribute(
+      "href",
+      "/login",
+    );
+  });
+
   it("displays a loading state while account favorites load", () => {
     logIn();
     vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));

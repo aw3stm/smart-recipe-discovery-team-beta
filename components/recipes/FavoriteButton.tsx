@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
 import { useFavorites } from "@/context/FavoritesContext";
 import { Button } from "@/components/ui/Button";
 import Alert from "@/components/ui/Alert";
@@ -16,22 +16,17 @@ export default function FavoriteButton({
   recipeTitle,
   className,
 }: FavoriteButtonProps) {
-  const { favoriteIds, isLoading, pendingIds, toggleFavorite } = useFavorites();
-  const [error, setError] = useState<string | null>(null);
+  const { favoriteIds, isLoading, pendingIds, updateError, toggleFavorite } =
+    useFavorites();
   const isFavorite = favoriteIds.includes(recipeId);
-
-  async function handleClick() {
-    const saved = await toggleFavorite(recipeId);
-
-    setError(saved ? null : "Could not update favorites. Please try again.");
-  }
+  const error = updateError?.recipeId === recipeId ? updateError : null;
 
   return (
     <>
       <Button
         variant="icon"
         className={`bg-clip-content p-0.5! shadow-none! ${className ?? ""}`}
-        onClick={handleClick}
+        onClick={() => toggleFavorite(recipeId)}
         disabled={isLoading || pendingIds.includes(recipeId)}
         aria-label={`Favorite ${recipeTitle}`}
         aria-pressed={isFavorite}
@@ -52,7 +47,15 @@ export default function FavoriteButton({
 
       {error && (
         <div className="absolute inset-x-3 top-16 z-2">
-          <Alert variant="error" message={error} />
+          <Alert variant="error" message={error.message} />
+          {error.loginRequired && (
+            <Link
+              href="/login"
+              className="inline-flex min-h-11 min-w-11 items-center font-medium text-primary-dark underline"
+            >
+              Log in again
+            </Link>
+          )}
         </div>
       )}
     </>

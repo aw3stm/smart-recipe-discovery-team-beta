@@ -14,15 +14,34 @@ interface FavoritesViewProps {
 }
 
 export default function FavoritesView({ recipes }: FavoritesViewProps) {
-  const { favoriteIds, favoriteRecipes, isLoading, error, retry } =
-    useFavorites();
+  const {
+    favoriteIds,
+    favoriteRecipes,
+    isLoading,
+    error,
+    loginRequired,
+    retry,
+  } = useFavorites();
 
   if (isLoading) {
     return <LoadingState message="Loading favorites..." />;
   }
 
   if (error) {
-    return <ErrorState message={error} onRetry={retry} />;
+    return (
+      <div className="mt-8 space-y-4">
+        <ErrorState message={error} onRetry={retry} />
+
+        {loginRequired && (
+          <Link
+            href="/login"
+            className="inline-flex min-h-11 min-w-11 items-center font-medium text-primary-dark underline"
+          >
+            Log in again
+          </Link>
+        )}
+      </div>
+    );
   }
 
   const savedIds = new Set(favoriteIds);
