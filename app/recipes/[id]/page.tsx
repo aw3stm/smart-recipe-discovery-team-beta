@@ -2,6 +2,7 @@ import { getSingularRecipe, RecipeNotFoundError } from "@/lib/api";
 import { notFound } from "next/navigation";
 import type { Recipe } from "@/types/Recipe";
 import RecipeDetail from "@/components/recipes/RecipeDetail";
+import { buildRecipeSchema } from "@/lib/recipe-schema";
 
 export default async function RecipePage({
   params,
@@ -20,5 +21,20 @@ export default async function RecipePage({
     throw error;
   }
 
-  return <RecipeDetail recipe={recipe} />;
+  const recipeSchema = buildRecipeSchema(recipe);
+
+  return (
+    <>
+      {recipeSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(recipeSchema).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
+
+      <RecipeDetail recipe={recipe} />
+    </>
+  );
 }
