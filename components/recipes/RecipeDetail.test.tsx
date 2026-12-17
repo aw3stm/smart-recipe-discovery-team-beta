@@ -66,6 +66,17 @@ describe("RecipeDetail", () => {
     ).toBeInTheDocument();
   });
 
+  it("eagerly loads the main recipe image with high priority", () => {
+    render(<RecipeDetail recipe={mockRecipe} />);
+
+    const image = screen.getByRole("img", {
+      name: mockRecipe.image.alt,
+    });
+
+    expect(image).toHaveAttribute("loading", "eager");
+    expect(image).toHaveAttribute("fetchpriority", "high");
+  });
+
   it("renders preparation time, cooking time and servings", () => {
     render(<RecipeDetail recipe={mockRecipe} />);
 
