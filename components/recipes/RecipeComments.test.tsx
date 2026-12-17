@@ -7,6 +7,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import type { RecipeComment } from "@/types/RecipeComment";
@@ -537,9 +538,15 @@ describe("RecipeComments", () => {
       );
       fireEvent.click(screen.getByRole("button", { name: "Save comment" }));
 
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("textbox", { name: "Edit your comment" }),
+        ).toBeNull();
+      });
+
       const list = within(screen.getByRole("list"));
 
-      expect(await list.findByText(updated.text)).toBeInTheDocument();
+      expect(list.getByText(updated.text)).toBeInTheDocument();
       expect(list.queryByText(ownComment.text)).toBeNull();
       expect(mockFetch).toHaveBeenLastCalledWith(`${URL}/${COMMENT_ID}`, {
         method: "PUT",
