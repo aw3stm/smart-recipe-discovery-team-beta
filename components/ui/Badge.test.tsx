@@ -85,9 +85,11 @@ describe("Badge", () => {
     const badge = screen.getByText("Dinner");
 
     expect(badge).toHaveClass(
-      "pl-4",
-      "pr-5",
+      "gap-1.5",
+      "whitespace-nowrap",
       "py-2",
+      "pr-5",
+      "pl-4",
       "text-base",
       "leading-6",
       "font-semibold",
@@ -106,6 +108,7 @@ describe("Badge", () => {
     const badge = screen.getByText("30 min");
 
     expect(badge).toHaveClass(
+      "gap-1.5",
       "whitespace-nowrap",
       "px-3",
       "py-2",
