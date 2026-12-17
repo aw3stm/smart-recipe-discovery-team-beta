@@ -24,7 +24,9 @@ describe("Account favorites client", () => {
 
     const result = await fetchAccountFavorites();
 
-    expect(mockFetch).toHaveBeenCalledWith("/api/favorites");
+    expect(mockFetch).toHaveBeenCalledWith("/api/favorites", {
+      cache: "no-store",
+    });
     expect(result).toEqual(recipes);
   });
 

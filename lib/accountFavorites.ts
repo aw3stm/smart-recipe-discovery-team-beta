@@ -18,7 +18,7 @@ async function failure(response: Response, fallback: string) {
 }
 
 export async function fetchAccountFavorites(): Promise<Recipe[]> {
-  const response = await fetch(FAVORITES_ROUTE);
+  const response = await fetch(FAVORITES_ROUTE, { cache: "no-store" });
 
   if (!response.ok) {
     throw await failure(

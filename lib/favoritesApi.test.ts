@@ -42,6 +42,7 @@ describe("Favorites API service", () => {
     const result = await getFavorites(auth);
 
     expect(mockFetch).toHaveBeenCalledWith(`${FAVORITES_API}?page=1`, {
+      cache: "no-store",
       headers: authHeaders,
     });
     expect(result).toEqual([{ id: RECIPE_ID, title: `Recipe ${RECIPE_ID}` }]);
@@ -58,6 +59,7 @@ describe("Favorites API service", () => {
 
     expect(mockFetch).toHaveBeenCalledTimes(2);
     expect(mockFetch).toHaveBeenLastCalledWith(`${FAVORITES_API}?page=2`, {
+      cache: "no-store",
       headers: authHeaders,
     });
     expect(result.map((recipe) => recipe.id)).toEqual(["a", "b"]);
@@ -108,6 +110,7 @@ describe("Favorites API service", () => {
     await expect(addFavorite(RECIPE_ID, auth)).resolves.toEqual(recipe);
 
     expect(mockFetch).toHaveBeenCalledWith(FAVORITES_API, {
+      cache: "no-store",
       method: "POST",
       headers: { ...authHeaders, "Content-Type": "application/json" },
       body: JSON.stringify({ recipeId: RECIPE_ID }),
@@ -141,6 +144,7 @@ describe("Favorites API service", () => {
     await removeFavorite(RECIPE_ID, auth);
 
     expect(mockFetch).toHaveBeenCalledWith(`${FAVORITES_API}/${RECIPE_ID}`, {
+      cache: "no-store",
       method: "DELETE",
       headers: authHeaders,
     });

@@ -100,6 +100,7 @@ export async function getFavorites(auth: ApiAuth): Promise<Recipe[]> {
 
   while (!isLastPage) {
     const response = await fetch(`${FAVORITES_API}?page=${page}`, {
+      cache: "no-store",
       headers: authHeaders(auth),
     });
 
@@ -124,6 +125,7 @@ export async function addFavorite(
   auth: ApiAuth,
 ): Promise<Recipe | null> {
   const response = await fetch(FAVORITES_API, {
+    cache: "no-store",
     method: "POST",
     headers: { ...authHeaders(auth), "Content-Type": "application/json" },
     body: JSON.stringify({ recipeId }),
@@ -154,6 +156,7 @@ export async function removeFavorite(
   }
 
   const response = await fetch(`${FAVORITES_API}/${recipeId}`, {
+    cache: "no-store",
     method: "DELETE",
     headers: authHeaders(auth),
   });

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { addFavorite, getFavorites, UUID_PATTERN } from "@/lib/api";
-import { favoritesAuth, favoritesFailure } from "./auth";
+import { favoritesAuth, favoritesFailure, json, noContent } from "./auth";
 
 export async function GET(request: NextRequest) {
   const auth = favoritesAuth(request);
@@ -12,11 +12,11 @@ export async function GET(request: NextRequest) {
   try {
     const recipes = await getFavorites(auth);
 
-    return NextResponse.json({ data: recipes });
+    return json({ data: recipes });
   } catch {
-    return NextResponse.json(
+    return json(
       { message: "Could not load favorites. Please try again." },
-      { status: 502 },
+      502,
     );
   }
 }
@@ -31,20 +31,17 @@ export async function POST(request: NextRequest) {
   const recipeId = await readRecipeId(request);
 
   if (!recipeId) {
-    return NextResponse.json(
-      { message: "A valid recipeId is required." },
-      { status: 400 },
-    );
+    return json({ message: "A valid recipeId is required." }, 400);
   }
 
   try {
     const recipe = await addFavorite(recipeId, auth);
 
     if (!recipe) {
-      return new NextResponse(null, { status: 204 });
+      return noContent();
     }
 
-    return NextResponse.json({ data: recipe }, { status: 201 });
+    return json({ data: recipe }, 201);
   } catch (error) {
     return favoritesFailure(
       error,

@@ -31,7 +31,10 @@ describe("DELETE /api/favorites/[recipeId]", () => {
     const response = await remove(RECIPE_ID);
 
     expect(response.status).toBe(204);
+
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(mockFetch).toHaveBeenCalledWith(`${FAVORITES_API}/${RECIPE_ID}`, {
+      cache: "no-store",
       method: "DELETE",
       headers: {
         Authorization: "Bearer token-123",
@@ -47,6 +50,8 @@ describe("DELETE /api/favorites/[recipeId]", () => {
     const response = await remove(RECIPE_ID, "");
 
     expect(response.status).toBe(401);
+
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -57,6 +62,8 @@ describe("DELETE /api/favorites/[recipeId]", () => {
     const response = await remove("abc");
 
     expect(response.status).toBe(400);
+
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -69,6 +76,8 @@ describe("DELETE /api/favorites/[recipeId]", () => {
     const response = await remove(RECIPE_ID);
 
     expect(response.status).toBe(204);
+
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
   it("returns 401 when the API rejects the login", async () => {
@@ -80,6 +89,8 @@ describe("DELETE /api/favorites/[recipeId]", () => {
     const response = await remove(RECIPE_ID);
 
     expect(response.status).toBe(401);
+
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
   it("returns 502 when the favorites API fails", async () => {
@@ -91,6 +102,8 @@ describe("DELETE /api/favorites/[recipeId]", () => {
     const response = await remove(RECIPE_ID);
 
     expect(response.status).toBe(502);
+
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.json()).toEqual({
       message: "Could not remove favorite. Please try again.",
     });

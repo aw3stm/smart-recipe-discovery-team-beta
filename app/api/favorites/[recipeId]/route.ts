@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { removeFavorite, UUID_PATTERN } from "@/lib/api";
-import { favoritesAuth, favoritesFailure } from "../auth";
+import { favoritesAuth, favoritesFailure, json, noContent } from "../auth";
 
 export async function DELETE(
   request: NextRequest,
@@ -15,16 +15,13 @@ export async function DELETE(
   const { recipeId } = await params;
 
   if (!UUID_PATTERN.test(recipeId)) {
-    return NextResponse.json(
-      { message: "A valid recipe ID is required." },
-      { status: 400 },
-    );
+    return json({ message: "A valid recipe ID is required." }, 400);
   }
 
   try {
     await removeFavorite(recipeId, auth);
 
-    return new NextResponse(null, { status: 204 });
+    return noContent();
   } catch (error) {
     return favoritesFailure(
       error,

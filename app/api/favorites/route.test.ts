@@ -35,8 +35,11 @@ describe("GET /api/favorites", () => {
     const response = await GET(request("accessToken=token-123"));
 
     expect(response.status).toBe(200);
+
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.json()).toEqual({ data: [{ id: RECIPE_ID }] });
     expect(mockFetch).toHaveBeenCalledWith(`${FAVORITES_API}?page=1`, {
+      cache: "no-store",
       headers: {
         Authorization: "Bearer token-123",
         "X-Noroff-API-Key": "key-456",
@@ -51,6 +54,8 @@ describe("GET /api/favorites", () => {
     const response = await GET(request());
 
     expect(response.status).toBe(401);
+
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -62,6 +67,8 @@ describe("GET /api/favorites", () => {
     const response = await GET(request("accessToken=token-123"));
 
     expect(response.status).toBe(500);
+
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -74,6 +81,8 @@ describe("GET /api/favorites", () => {
     const response = await GET(request("accessToken=token-123"));
 
     expect(response.status).toBe(502);
+
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.json()).toEqual({
       message: "Could not load favorites. Please try again.",
     });
@@ -105,8 +114,11 @@ describe("POST /api/favorites", () => {
     );
 
     expect(response.status).toBe(201);
+
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.json()).toEqual({ data: recipe });
     expect(mockFetch).toHaveBeenCalledWith(FAVORITES_API, {
+      cache: "no-store",
       method: "POST",
       headers: {
         Authorization: "Bearer token-123",
@@ -128,6 +140,8 @@ describe("POST /api/favorites", () => {
     );
 
     expect(response.status).toBe(204);
+
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
   it("returns 401 without calling the API when not logged in", async () => {
@@ -139,6 +153,8 @@ describe("POST /api/favorites", () => {
     );
 
     expect(response.status).toBe(401);
+
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -155,6 +171,8 @@ describe("POST /api/favorites", () => {
     const response = await POST(postRequest(body));
 
     expect(response.status).toBe(400);
+
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -168,6 +186,8 @@ describe("POST /api/favorites", () => {
     );
 
     expect(response.status).toBe(500);
+
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -182,6 +202,8 @@ describe("POST /api/favorites", () => {
     );
 
     expect(response.status).toBe(401);
+
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
   it("returns 502 when the favorites API fails", async () => {
@@ -195,6 +217,8 @@ describe("POST /api/favorites", () => {
     );
 
     expect(response.status).toBe(502);
+
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.json()).toEqual({
       message: "Could not save favorite. Please try again.",
     });
