@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import type { RecipeComment } from "@/types/RecipeComment";
+import { isCommentResponse, parseRecipeComment } from "@/lib/comment-response";
 import CommentList from "./CommentList";
 import CommentForm from "./CommentForm";
 import CommentIcon from "@/components/icons/CommentIcon";
@@ -45,14 +46,24 @@ function RecipeCommentsContent({ recipeId }: RecipeCommentsProps) {
           throw new Error("Failed to load comments.");
         }
 
-        const result: { data: RecipeComment[] } = await response.json();
+        const result: unknown = await response.json();
 
-        if (!Array.isArray(result.data)) {
+        if (!isCommentResponse(result) || !Array.isArray(result.data)) {
+          throw new Error("Invalid comments response.");
+        }
+
+        const loadedComments = result.data.map((value) =>
+          parseRecipeComment(value, recipeId),
+        );
+
+        if (!loadedComments.every((comment) => comment !== null)) {
           throw new Error("Invalid comments response.");
         }
 
         if (!controller.signal.aborted) {
-          setComments((current) => mergeComments([...result.data, ...current]));
+          setComments((current) =>
+            mergeComments([...loadedComments, ...current]),
+          );
 
           setStatus("success");
         }
@@ -66,7 +77,7 @@ function RecipeCommentsContent({ recipeId }: RecipeCommentsProps) {
     void loadComments();
 
     return () => controller.abort();
-  }, [endpoint]);
+  }, [endpoint, recipeId]);
 
   async function handleSubmit(text: string): Promise<void> {
     const response = await fetch(endpoint, {
@@ -85,9 +96,17 @@ function RecipeCommentsContent({ recipeId }: RecipeCommentsProps) {
       throw new Error("Failed to add comment.");
     }
 
-    const result: { data: RecipeComment } = await response.json();
+    const result: unknown = await response.json();
 
-    setComments((current) => mergeComments([...current, result.data]));
+    const comment = isCommentResponse(result)
+      ? parseRecipeComment(result.data, recipeId)
+      : null;
+
+    if (!comment) {
+      throw new Error("Invalid comments response.");
+    }
+
+    setComments((current) => mergeComments([...current, comment]));
   }
 
   return (

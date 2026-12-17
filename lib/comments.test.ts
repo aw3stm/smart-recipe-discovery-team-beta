@@ -39,6 +39,58 @@ afterEach(() => {
 });
 
 describe("Recipe comments API service", () => {
+  it.each([
+    { ...comment, recipeId: "another-recipe" },
+    { ...comment, created: "invalid" },
+    { ...comment, author: { name: "test", avatar: { url: null } } },
+  ])(
+    "preserves 502 errors for invalid comment structures %j",
+    async (invalid) => {
+      mockResponse([invalid]);
+      await expect(getRecipeComments(RECIPE_ID)).rejects.toMatchObject({
+        name: "CommentApiError",
+        status: 502,
+        message: "Invalid comments API response.",
+      });
+      mockResponse(invalid, 201);
+      await expect(
+        addRecipeComment(RECIPE_ID, comment.text, credentials),
+      ).rejects.toMatchObject({
+        name: "CommentApiError",
+        status: 502,
+        message: "Invalid comments API response.",
+      });
+    },
+  );
+
+  it("sanitises successful POST responses including avatar fields", async () => {
+    mockResponse(
+      {
+        ...comment,
+        extra: "omit",
+        author: {
+          ...comment.author,
+          email: "private@example.com",
+          avatar: {
+            url: "https://example.com/avatar.png",
+            alt: "Avatar",
+            extra: "omit",
+          },
+        },
+      },
+      201,
+    );
+    await expect(
+      addRecipeComment(RECIPE_ID, comment.text, credentials),
+    ).resolves.toEqual({
+      ...comment,
+      author: {
+        name: comment.author.name,
+        avatar: { url: "https://example.com/avatar.png", alt: "Avatar" },
+      },
+    });
+  });
+
   it("fetches comments without authentication", async () => {
     const mockFetch = mockResponse([comment]);
 

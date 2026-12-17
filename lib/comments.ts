@@ -1,5 +1,6 @@
 import type { RecipeComment } from "@/types/RecipeComment";
 import { validateComment } from "./comment-validation";
+import { isCommentResponse, parseRecipeComment } from "./comment-response";
 
 const BASE_API = "https://v2.api.noroff.dev/recipe-book/recipes";
 
@@ -21,14 +22,6 @@ export class CommentApiError extends Error {
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isValidDate(value: unknown): value is string {
-  return typeof value === "string" && Number.isFinite(Date.parse(value));
-}
-
 function invalidResponse(): CommentApiError {
   return new CommentApiError("Invalid comments API response.", 502);
 }
@@ -42,51 +35,9 @@ function getCommentsUrl(recipeId: string): string {
 }
 
 function parseComment(value: unknown, recipeId: string): RecipeComment {
-  if (
-    !isRecord(value) ||
-    typeof value.id !== "string" ||
-    !value.id.trim() ||
-    value.recipeId !== recipeId ||
-    typeof value.text !== "string" ||
-    !isValidDate(value.created) ||
-    !isValidDate(value.updated) ||
-    !isRecord(value.author) ||
-    typeof value.author.name !== "string"
-  ) {
-    throw invalidResponse();
-  }
-
-  const author: RecipeComment["author"] = {
-    name: value.author.name,
-  };
-
-  const avatar = value.author.avatar;
-
-  if (avatar === null) {
-    author.avatar = null;
-  } else if (avatar !== undefined) {
-    if (
-      !isRecord(avatar) ||
-      typeof avatar.url !== "string" ||
-      (avatar.alt !== undefined && typeof avatar.alt !== "string")
-    ) {
-      throw invalidResponse();
-    }
-
-    author.avatar = {
-      url: avatar.url,
-      ...(typeof avatar.alt === "string" ? { alt: avatar.alt } : {}),
-    };
-  }
-
-  return {
-    id: value.id,
-    recipeId,
-    text: value.text,
-    created: value.created,
-    updated: value.updated,
-    author,
-  };
+  const comment = parseRecipeComment(value, recipeId);
+  if (!comment) throw invalidResponse();
+  return comment;
 }
 
 async function readResponse(response: Response): Promise<unknown> {
@@ -101,7 +52,7 @@ async function readResponse(response: Response): Promise<unknown> {
     throw invalidResponse();
   });
 
-  if (!isRecord(result) || !("data" in result)) {
+  if (!isCommentResponse(result)) {
     throw invalidResponse();
   }
 

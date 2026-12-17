@@ -43,6 +43,43 @@ const newComment: RecipeComment = {
   created: "2026-12-17T10:00:00.000Z",
 };
 
+const invalidComments: unknown[] = [
+  null,
+  ...Object.keys(comment).map((field) =>
+    Object.fromEntries(
+      Object.entries(comment).filter(([key]) => key !== field),
+    ),
+  ),
+  { ...comment, id: " " },
+  { ...comment, text: 42 },
+  { ...comment, created: "invalid" },
+  { ...comment, updated: null },
+  { ...comment, author: null },
+  { ...comment, author: { name: 42 } },
+  { ...comment, author: { name: "test", avatar: { url: 42 } } },
+  {
+    ...comment,
+    author: {
+      name: "test",
+      avatar: { url: "https://example.com/a.png", alt: null },
+    },
+  },
+  { ...comment, recipeId: "00000000-0000-4000-8000-000000000002" },
+];
+
+const invalidEnvelopes: unknown[] = [
+  null,
+  [],
+  "invalid",
+  {},
+  { comments: [] },
+  { data: null },
+];
+
+function jsonResponse(payload: unknown) {
+  return { ok: true, status: 200, json: async () => payload };
+}
+
 function response(data: unknown, status = 200) {
   return {
     ok: status >= 200 && status < 300,
@@ -76,6 +113,130 @@ afterEach(() => {
 });
 
 describe("RecipeComments", () => {
+  it.each([
+    { name: "test_user" },
+    { name: "test_user", avatar: null },
+    { name: "test_user", avatar: { url: "https://example.com/avatar.png" } },
+    {
+      name: "test_user",
+      avatar: { url: "https://example.com/avatar.png", alt: "Avatar" },
+    },
+  ])("accepts valid GET and POST comments with author %j", async (author) => {
+    logIn();
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(response([{ ...comment, author }]))
+        .mockResolvedValueOnce(response({ ...newComment, author }, 201)),
+    );
+    render(<RecipeComments recipeId={RECIPE_ID} />);
+    await screen.findByText(comment.text);
+    submitComment(newComment.text);
+
+    expect(
+      await screen.findByText("Comment added successfully."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Comments (2)" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(screen.getAllByRole("listitem")[0]).toHaveTextContent(
+      newComment.text,
+    );
+  });
+
+  it.each([
+    ...invalidEnvelopes,
+    { data: comment },
+    ...invalidComments.map((value) => ({ data: [comment, value] })),
+  ])(
+    "rejects malformed GET data without displaying a partial list: %j",
+    async (payload) => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(payload)));
+      render(<RecipeComments recipeId={RECIPE_ID} />);
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Unable to load comments.",
+      );
+      expect(screen.queryByRole("list")).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: "Comments" }),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    ...invalidEnvelopes,
+    { data: [newComment] },
+    ...invalidComments.map((value) => ({ data: value })),
+  ])(
+    "preserves the list, count and draft for malformed POST data: %j",
+    async (payload) => {
+      logIn();
+      vi.stubGlobal(
+        "fetch",
+        vi
+          .fn()
+          .mockResolvedValueOnce(response([comment]))
+          .mockResolvedValueOnce(jsonResponse(payload)),
+      );
+      render(<RecipeComments recipeId={RECIPE_ID} />);
+      await screen.findByText(comment.text);
+      submitComment(newComment.text);
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Unable to add comment. Please try again.",
+      );
+      expect(
+        screen.getByRole("heading", { name: "Comments (1)" }),
+      ).toBeInTheDocument();
+      expect(screen.getAllByRole("listitem")).toHaveLength(1);
+      expect(
+        within(screen.getByRole("list")).getByText(comment.text),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("textbox")).toHaveValue(newComment.text);
+      expect(screen.getByRole("button", { name: "Add comment" })).toBeEnabled();
+      expect(
+        screen.queryByText("Comment added successfully."),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it("preserves a posted comment and its count when a late GET contains an invalid item", async () => {
+    logIn();
+    let finishLoading!: (value: unknown) => void;
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              finishLoading = resolve;
+            }),
+        )
+        .mockResolvedValueOnce(response(newComment, 201)),
+    );
+    render(<RecipeComments recipeId={RECIPE_ID} />);
+    submitComment(newComment.text);
+    await screen.findByText(newComment.text);
+
+    await act(async () => {
+      finishLoading(response([comment, null]));
+    });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Unable to load comments.",
+    );
+    expect(
+      screen.getByRole("heading", { name: "Comments (1)" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByText(newComment.text)).toBeInTheDocument();
+    expect(screen.queryByText(comment.text)).not.toBeInTheDocument();
+  });
+
   it("shows a loading state while fetching comments", () => {
     vi.stubGlobal(
       "fetch",
