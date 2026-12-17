@@ -25,6 +25,16 @@ const dateFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
+const LABEL_EXCERPT_LENGTH = 40;
+
+function labelExcerpt(text: string): string {
+  const singleLine = text.replace(/\s+/g, " ").trim();
+
+  return singleLine.length > LABEL_EXCERPT_LENGTH
+    ? `${singleLine.slice(0, LABEL_EXCERPT_LENGTH)}...`
+    : singleLine;
+}
+
 function isValidAvatarUrl(url: string): boolean {
   try {
     const parsed = new URL(url);
@@ -45,6 +55,7 @@ export default function CommentList({
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [loginRequired, setLoginRequired] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
 
   const listRef = useRef<HTMLDivElement>(null);
   const previousActionRef = useRef<CommentAction>(null);
@@ -96,6 +107,7 @@ export default function CommentList({
     try {
       await onDelete(id);
       closeAction();
+      setAnnouncement("Comment deleted.");
     } catch (error) {
       if (
         error instanceof Error &&
@@ -111,21 +123,32 @@ export default function CommentList({
     }
   }
 
+  const status = (
+    <p role="status" className="sr-only">
+      {announcement}
+    </p>
+  );
+
   if (comments.length === 0) {
     return (
       <div ref={listRef} tabIndex={-1}>
         <p className="text-sm text-text">
           No comments yet. Be the first to share a tip!
         </p>
+
+        {status}
       </div>
     );
   }
 
   return (
     <div ref={listRef} tabIndex={-1}>
+      {status}
+
       <ul className="divide-y divide-border">
         {comments.map((comment) => {
           const date = dateFormatter.format(new Date(comment.created));
+          const excerpt = labelExcerpt(comment.text);
           const isOwn =
             currentUserName !== undefined &&
             comment.author.name === currentUserName;
@@ -163,7 +186,7 @@ export default function CommentList({
                     {onUpdate && (
                       <Button
                         variant="icon"
-                        aria-label={`Edit your comment from ${date}`}
+                        aria-label={`Edit your comment: ${excerpt}`}
                         data-comment-action="edit"
                         data-comment-id={comment.id}
                         disabled={action !== null}
@@ -179,7 +202,7 @@ export default function CommentList({
                     {onDelete && (
                       <Button
                         variant="icon"
-                        aria-label={`Delete your comment from ${date}`}
+                        aria-label={`Delete your comment: ${excerpt}`}
                         data-comment-action="delete"
                         data-comment-id={comment.id}
                         disabled={action !== null}
@@ -202,7 +225,11 @@ export default function CommentList({
                   initialText={comment.text}
                   onCancel={closeAction}
                   onSubmit={async (text) => {
-                    await onUpdate(comment.id, text);
+                    if (text !== comment.text) {
+                      await onUpdate(comment.id, text);
+                      setAnnouncement("Comment updated.");
+                    }
+
                     closeAction();
                   }}
                 />

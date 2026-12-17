@@ -62,6 +62,10 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
       credentials,
     );
 
+    if (comment.id !== commentId) {
+      return json({ message: errorMessages.fallback }, 502);
+    }
+
     return json({ data: comment });
   } catch (error) {
     return handleCommentError(error, errorMessages);

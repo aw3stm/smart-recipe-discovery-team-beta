@@ -625,6 +625,10 @@ describe("RecipeComments", () => {
       fireEvent.click(
         await screen.findByRole("button", { name: /^Edit your comment/ }),
       );
+      fireEvent.change(
+        screen.getByRole("textbox", { name: "Edit your comment" }),
+        { target: { value: "Even better with lemon" } },
+      );
       fireEvent.click(screen.getByRole("button", { name: "Save comment" }));
 
       expect(await screen.findByRole("alert")).toHaveTextContent(

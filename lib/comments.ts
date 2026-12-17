@@ -135,6 +135,10 @@ export async function updateRecipeComment(
   text: string,
   credentials: CommentCredentials,
 ): Promise<RecipeComment> {
+  if (!UUID_PATTERN.test(recipeId)) {
+    throw new CommentApiError("Invalid recipe ID.", 400);
+  }
+
   const url = getCommentUrl(commentId);
   const trimmedText = text.trim();
   const validationError = validateComment(trimmedText);
