@@ -35,7 +35,7 @@ describe("RootLayout", () => {
 
     expect(banner).not.toBeNull();
     expect(focusable.slice(0, bannerStops.length)).toEqual(bannerStops);
-    expect(focusable[bannerStops.length]).toHaveTextContent(
+    expect(focusable[bannerStops.length].textContent).toBe(
       "Skip to main content",
     );
   });
