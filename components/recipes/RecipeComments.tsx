@@ -109,6 +109,54 @@ function RecipeCommentsContent({ recipeId }: RecipeCommentsProps) {
     setComments((current) => mergeComments([...current, comment]));
   }
 
+  async function handleUpdate(id: string, text: string): Promise<void> {
+    const response = await fetch(`${endpoint}/${id}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ text }),
+    });
+
+    if (response.status === 401) {
+      throw new Error("COMMENT_SESSION_EXPIRED");
+    }
+
+    if (!response.ok) {
+      throw new Error("Failed to save comment.");
+    }
+
+    const result: unknown = await response.json();
+
+    const comment = isCommentResponse(result)
+      ? parseRecipeComment(result.data, recipeId)
+      : null;
+
+    if (!comment || comment.id !== id) {
+      throw new Error("Invalid comments response.");
+    }
+
+    setComments((current) =>
+      current.map((existing) => (existing.id === id ? comment : existing)),
+    );
+  }
+
+  async function handleDelete(id: string): Promise<void> {
+    const response = await fetch(`${endpoint}/${id}`, {
+      method: "DELETE",
+    });
+
+    if (response.status === 401) {
+      throw new Error("COMMENT_SESSION_EXPIRED");
+    }
+
+    if (!response.ok) {
+      throw new Error("Failed to delete comment.");
+    }
+
+    setComments((current) => current.filter((comment) => comment.id !== id));
+  }
+
   return (
     <section
       aria-labelledby={headingId}
@@ -135,7 +183,12 @@ function RecipeCommentsContent({ recipeId }: RecipeCommentsProps) {
         </p>
       )}
       {(status === "success" || comments.length > 0) && (
-        <CommentList comments={comments} />
+        <CommentList
+          comments={comments}
+          currentUserName={user?.name}
+          onUpdate={handleUpdate}
+          onDelete={handleDelete}
+        />
       )}
 
       <div className="border-t border-border pt-6">

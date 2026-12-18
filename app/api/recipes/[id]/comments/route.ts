@@ -1,47 +1,16 @@
-import { NextRequest, NextResponse } from "next/server";
-import {
-  getRecipeComments,
-  addRecipeComment,
-  CommentApiError,
-} from "@/lib/comments";
+import { NextRequest } from "next/server";
+import { getRecipeComments, addRecipeComment } from "@/lib/comments";
+import { json, handleCommentError } from "@/lib/comment-route";
 import { validateComment } from "@/lib/comment-validation";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
-function json(body: unknown, status = 200) {
-  return NextResponse.json(body, {
-    status,
-    headers: {
-      "Cache-Control": "no-store",
-    },
-  });
-}
-
-function handleError(error: unknown) {
-  if (error instanceof CommentApiError) {
-    switch (error.status) {
-      case 400:
-        return json({ message: "Invalid comment request." }, 400);
-      case 401:
-        return json({ message: "Please log in again." }, 401);
-      case 403:
-        return json({ message: "Comment access denied." }, 403);
-      case 404:
-        return json({ message: "Recipe not found." }, 404);
-      case 429:
-        return json({ message: "Please try again later." }, 429);
-    }
-  }
-
-  return json(
-    {
-      message: "Unable to load or submit comments. Please try again.",
-    },
-    502,
-  );
-}
+const errorMessages = {
+  notFound: "Recipe not found.",
+  fallback: "Unable to load or submit comments. Please try again.",
+};
 
 export async function GET(_request: NextRequest, { params }: RouteContext) {
   try {
@@ -50,7 +19,7 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
 
     return json({ data: comments });
   } catch (error) {
-    return handleError(error);
+    return handleCommentError(error, errorMessages);
   }
 }
 
@@ -94,6 +63,6 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
 
     return json({ data: comment }, 201);
   } catch (error) {
-    return handleError(error);
+    return handleCommentError(error, errorMessages);
   }
 }
