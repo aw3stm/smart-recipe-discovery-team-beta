@@ -145,6 +145,24 @@ describe("RecipeCard", () => {
     expect(screen.getByAltText(mockRecipe.image.alt)).toBeInTheDocument();
   });
 
+  it("lazy-loads the recipe image by default", () => {
+    render(<RecipeCard recipe={mockRecipe} />);
+
+    const image = screen.getByRole("img");
+
+    expect(image).toHaveAttribute("loading", "lazy");
+    expect(image).toHaveAttribute("fetchpriority", "auto");
+  });
+
+  it("eagerly loads the recipe image with high priority when prioritized", () => {
+    render(<RecipeCard recipe={mockRecipe} prioritizeImage={true} />);
+
+    const image = screen.getByRole("img");
+
+    expect(image).toHaveAttribute("loading", "eager");
+    expect(image).toHaveAttribute("fetchpriority", "high");
+  });
+
   it("links to the correct recipe details page", () => {
     render(<RecipeCard recipe={mockRecipe} />, { wrapper });
     expect(screen.getByRole("link")).toHaveAttribute("href", "/recipes/1");

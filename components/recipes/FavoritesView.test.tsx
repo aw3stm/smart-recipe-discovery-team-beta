@@ -424,4 +424,22 @@ describe("FavoritesView", () => {
       "Could not update favorites. Please try again.",
     );
   });
+
+  it("prioritizes the first saved recipe image and lazy loads the remaining images", () => {
+    saveFavorites(["recipe-1", "recipe-2", "recipe-3"]);
+
+    render(<FavoritesView recipes={recipes} />);
+
+    const images = screen.getAllByRole("img");
+
+    expect(images).toHaveLength(3);
+
+    expect(images[0]).toHaveAttribute("loading", "eager");
+    expect(images[0]).toHaveAttribute("fetchpriority", "high");
+
+    images.slice(1).forEach((image) => {
+      expect(image).toHaveAttribute("loading", "lazy");
+      expect(image).toHaveAttribute("fetchpriority", "auto");
+    });
+  });
 });

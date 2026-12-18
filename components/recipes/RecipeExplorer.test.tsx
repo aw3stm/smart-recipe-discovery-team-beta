@@ -121,4 +121,22 @@ describe("RecipeExplorer", () => {
       "No recipes match your search or filters.",
     );
   });
+
+  it("prioritizes the first recipe image", () => {
+    const images = screen.getAllByRole("img");
+
+    expect(images[0]).toHaveAttribute("loading", "eager");
+    expect(images[0]).toHaveAttribute("fetchpriority", "high");
+  });
+
+  it("lazy-loads all remaining recipe images", () => {
+    const images = screen.getAllByRole("img");
+
+    expect(images).toHaveLength(recipes.length);
+
+    images.slice(1).forEach((image) => {
+      expect(image).toHaveAttribute("loading", "lazy");
+      expect(image).toHaveAttribute("fetchpriority", "auto");
+    });
+  });
 });
