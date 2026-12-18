@@ -84,9 +84,9 @@ export default function FavoritesView({ recipes }: FavoritesViewProps) {
   return (
     <section aria-label="Saved recipes" className="mt-8">
       <RecipeGrid>
-        {favoriteRecipes.map((recipe) => (
+        {favoriteRecipes.map((recipe, index) => (
           <li key={recipe.id}>
-            <RecipeCard recipe={recipe} />
+            <RecipeCard recipe={recipe} prioritizeImage={index === 0} />
           </li>
         ))}
       </RecipeGrid>
