@@ -146,7 +146,7 @@ describe("RecipeCard", () => {
   });
 
   it("lazy-loads the recipe image by default", () => {
-    render(<RecipeCard recipe={mockRecipe} />);
+    render(<RecipeCard recipe={mockRecipe} />, { wrapper });
 
     const image = screen.getByRole("img");
 
@@ -155,7 +155,9 @@ describe("RecipeCard", () => {
   });
 
   it("eagerly loads the recipe image with high priority when prioritized", () => {
-    render(<RecipeCard recipe={mockRecipe} prioritizeImage={true} />);
+    render(<RecipeCard recipe={mockRecipe} prioritizeImage={true} />, {
+      wrapper,
+    });
 
     const image = screen.getByRole("img");
 

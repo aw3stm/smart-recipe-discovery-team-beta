@@ -86,7 +86,7 @@ describe("RecipeDetail", () => {
   });
 
   it("eagerly loads the main recipe image with high priority", () => {
-    render(<RecipeDetail recipe={mockRecipe} />);
+    render(<RecipeDetail recipe={mockRecipe} />, { wrapper });
 
     const image = screen.getByRole("img", {
       name: mockRecipe.image.alt,

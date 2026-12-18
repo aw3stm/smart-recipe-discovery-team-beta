@@ -425,12 +425,12 @@ describe("FavoritesView", () => {
     );
   });
 
-  it("prioritizes the first saved recipe image and lazy loads the remaining images", () => {
+  it("prioritizes the first saved recipe image and lazy loads the remaining images", async () => {
     saveFavorites(["recipe-1", "recipe-2", "recipe-3"]);
 
-    render(<FavoritesView recipes={recipes} />);
+    render(<FavoritesView recipes={recipes} />, { wrapper });
 
-    const images = screen.getAllByRole("img");
+    const images = await screen.findAllByRole("img");
 
     expect(images).toHaveLength(3);
 
