@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   partialPrefetching: false,
   images: {
+    qualities: [60, 75],
     remotePatterns: [
       ...[
         "i.imghippo.com",

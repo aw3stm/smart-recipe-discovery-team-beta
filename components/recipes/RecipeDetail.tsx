@@ -28,6 +28,8 @@ export default function RecipeDetail({ recipe }: RecipeDetailProps) {
               fill
               sizes="(min-width: 72rem) 32.75rem, (min-width: 48rem) calc((100vw - 6.5rem) / 2), calc(100vw - 4rem)"
               className="object-cover"
+              loading="eager"
+              fetchPriority="high"
             />
 
             <div className="absolute top-4 left-0 z-1">
