@@ -37,6 +37,9 @@ function About() {
             fill
             className="object-cover"
             sizes="100vw"
+            loading="eager"
+            fetchPriority="high"
+            quality={60}
           />
         </div>
       </section>
