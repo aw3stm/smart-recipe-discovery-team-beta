@@ -37,11 +37,18 @@ const mockRecipe: Recipe = {
   servings: 4,
   difficulty: "Easy",
   category: "Dinner",
-  ingredients: [],
-  instructions: [],
+  ingredients: [
+    { name: "Flour", quantity: 250, unit: "g" },
+    { name: "Mozzarella", quantity: 125, unit: "g" },
+  ],
+  instructions: [
+    "Prepare the dough.",
+    "Add the toppings.",
+    "Bake until golden.",
+  ],
   tags: [],
   image: {
-    url: "/images/fallback-image.webp",
+    url: "https://example.com/pizza.jpg",
     alt: "Margherita Pizza",
   },
   owner: {
@@ -94,6 +101,108 @@ describe("Recipe detail page", () => {
     );
 
     expect(notFound).not.toHaveBeenCalled();
+  });
+
+  it("renders Recipe JSON-LD alongside the visible recipe content", async () => {
+    const { container } = render(await RecipePage(createProps()));
+
+    const scripts = container.querySelectorAll(
+      'script[type="application/ld+json"]',
+    );
+
+    expect(scripts).toHaveLength(1);
+
+    const schema = JSON.parse(scripts[0].textContent ?? "");
+
+    expect(schema).toMatchObject({
+      "@context": "https://schema.org",
+      "@type": "Recipe",
+      name: mockRecipe.title,
+      image: [mockRecipe.image.url],
+      prepTime: "PT15M",
+      cookTime: "PT20M",
+      recipeYield: "4",
+      recipeIngredient: ["250 g Flour", "125 g Mozzarella"],
+      recipeInstructions: [
+        {
+          "@type": "HowToStep",
+          text: "Prepare the dough.",
+        },
+        {
+          "@type": "HowToStep",
+          text: "Add the toppings.",
+        },
+        {
+          "@type": "HowToStep",
+          text: "Bake until golden.",
+        },
+      ],
+    });
+
+    expect(
+      screen.getByRole("heading", { name: mockRecipe.title }),
+    ).toBeInTheDocument();
+
+    expect(getSingularRecipe).toHaveBeenCalledExactlyOnceWith(VALID_RECIPE_ID);
+  });
+
+  it("preserves the recipe page when structured data cannot be generated", async () => {
+    vi.mocked(getSingularRecipe).mockResolvedValueOnce({
+      ...mockRecipe,
+      image: { url: "", alt: "" },
+    });
+
+    const { container } = render(await RecipePage(createProps()));
+
+    expect(
+      container.querySelector('script[type="application/ld+json"]'),
+    ).not.toBeInTheDocument();
+
+    expect(
+      screen.getByRole("heading", { name: mockRecipe.title }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("region", { name: "Ingredients" }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("region", { name: "Instructions" }),
+    ).toBeInTheDocument();
+  });
+
+  it("safely escapes potentially malicious content in JSON-LD", async () => {
+    const maliciousText =
+      '</script><script id="injected-script">alert(1)</script>';
+
+    vi.mocked(getSingularRecipe).mockResolvedValueOnce({
+      ...mockRecipe,
+      instructions: [maliciousText],
+    });
+
+    const { container } = render(await RecipePage(createProps()));
+
+    const script = container.querySelector(
+      'script[type="application/ld+json"]',
+    );
+
+    expect(script).not.toBeNull();
+
+    const serialised = script?.textContent ?? "";
+
+    expect(serialised).not.toContain("<");
+    expect(serialised).toContain("\\u003c");
+
+    expect(JSON.parse(serialised)).toMatchObject({
+      recipeInstructions: [
+        {
+          "@type": "HowToStep",
+          text: maliciousText,
+        },
+      ],
+    });
+
+    expect(container.querySelector("#injected-script")).not.toBeInTheDocument();
   });
 
   it("passes the route ID to the API service", async () => {
