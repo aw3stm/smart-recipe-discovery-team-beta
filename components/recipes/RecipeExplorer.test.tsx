@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { AuthProvider } from "@/context/AuthContext";
+import { FavoritesProvider } from "@/context/FavoritesContext";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Recipe } from "@/types/Recipe";
 import RecipeExplorer from "./RecipeExplorer";
@@ -44,10 +47,18 @@ function getTitles() {
   return screen.queryAllByRole("heading").map((heading) => heading.textContent);
 }
 
+function wrapper({ children }: { children: ReactNode }) {
+  return (
+    <AuthProvider>
+      <FavoritesProvider>{children}</FavoritesProvider>
+    </AuthProvider>
+  );
+}
+
 describe("RecipeExplorer", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    render(<RecipeExplorer recipes={recipes} />);
+    render(<RecipeExplorer recipes={recipes} />, { wrapper });
   });
 
   afterEach(() => {

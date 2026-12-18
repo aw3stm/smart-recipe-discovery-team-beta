@@ -3,6 +3,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Recipe } from "@/types/Recipe";
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { AuthProvider } from "@/context/AuthContext";
+import { FavoritesProvider } from "@/context/FavoritesContext";
 import { getFavorites } from "@/lib/favorites";
 import RecipeDetail from "./RecipeDetail";
 
@@ -52,13 +55,21 @@ const mockRecipe: Recipe = {
   updated: "2026-11-01T00:00:00Z",
 };
 
+function wrapper({ children }: { children: ReactNode }) {
+  return (
+    <AuthProvider>
+      <FavoritesProvider>{children}</FavoritesProvider>
+    </AuthProvider>
+  );
+}
+
 describe("RecipeDetail", () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
   it("renders the recipe title and image", () => {
-    render(<RecipeDetail recipe={mockRecipe} />);
+    render(<RecipeDetail recipe={mockRecipe} />, { wrapper });
 
     expect(
       screen.getByRole("heading", {
@@ -75,7 +86,7 @@ describe("RecipeDetail", () => {
   });
 
   it("eagerly loads the main recipe image with high priority", () => {
-    render(<RecipeDetail recipe={mockRecipe} />);
+    render(<RecipeDetail recipe={mockRecipe} />, { wrapper });
 
     const image = screen.getByRole("img", {
       name: mockRecipe.image.alt,
@@ -86,7 +97,7 @@ describe("RecipeDetail", () => {
   });
 
   it("renders preparation time, cooking time and servings", () => {
-    render(<RecipeDetail recipe={mockRecipe} />);
+    render(<RecipeDetail recipe={mockRecipe} />, { wrapper });
 
     expect(screen.getByText("Prep time")).toBeInTheDocument();
     expect(screen.getByText("20 min")).toBeInTheDocument();
@@ -99,7 +110,7 @@ describe("RecipeDetail", () => {
   });
 
   it("renders the recipe category with shared card badge styling", () => {
-    render(<RecipeDetail recipe={mockRecipe} />);
+    render(<RecipeDetail recipe={mockRecipe} />, { wrapper });
 
     const badge = screen.getByText(mockRecipe.category);
 
@@ -120,7 +131,7 @@ describe("RecipeDetail", () => {
   });
 
   it("renders all recipe tags", () => {
-    render(<RecipeDetail recipe={mockRecipe} />);
+    render(<RecipeDetail recipe={mockRecipe} />, { wrapper });
 
     const tags = screen.getByRole("list", {
       name: "Recipe tags",
@@ -134,7 +145,7 @@ describe("RecipeDetail", () => {
   });
 
   it("does not render an empty tags list", () => {
-    render(<RecipeDetail recipe={{ ...mockRecipe, tags: [] }} />);
+    render(<RecipeDetail recipe={{ ...mockRecipe, tags: [] }} />, { wrapper });
 
     expect(
       screen.queryByRole("list", { name: "Recipe tags" }),
@@ -142,7 +153,7 @@ describe("RecipeDetail", () => {
   });
 
   it("renders ingredients with quantities and units", () => {
-    render(<RecipeDetail recipe={mockRecipe} />);
+    render(<RecipeDetail recipe={mockRecipe} />, { wrapper });
 
     const ingredients = screen.getByRole("region", {
       name: "Ingredients",
@@ -159,7 +170,7 @@ describe("RecipeDetail", () => {
   });
 
   it("renders instructions as an ordered list in the correct sequence", () => {
-    render(<RecipeDetail recipe={mockRecipe} />);
+    render(<RecipeDetail recipe={mockRecipe} />, { wrapper });
 
     const instructions = screen.getByRole("region", {
       name: "Instructions",
@@ -177,7 +188,7 @@ describe("RecipeDetail", () => {
   });
 
   it("provides a navigation link back to the recipe feed", () => {
-    render(<RecipeDetail recipe={mockRecipe} />);
+    render(<RecipeDetail recipe={mockRecipe} />, { wrapper });
 
     expect(
       screen.getByRole("link", { name: "Back to recipes" }),
@@ -185,7 +196,7 @@ describe("RecipeDetail", () => {
   });
 
   it("renders an accessible favourite button", () => {
-    render(<RecipeDetail recipe={mockRecipe} />);
+    render(<RecipeDetail recipe={mockRecipe} />, { wrapper });
 
     expect(
       screen.getByRole("button", {
@@ -195,7 +206,7 @@ describe("RecipeDetail", () => {
   });
 
   it("saves and removes a favourite from the detail page", () => {
-    render(<RecipeDetail recipe={mockRecipe} />);
+    render(<RecipeDetail recipe={mockRecipe} />, { wrapper });
 
     const button = screen.getByRole("button", {
       name: `Favorite ${mockRecipe.title}`,
@@ -213,7 +224,9 @@ describe("RecipeDetail", () => {
   });
 
   it("restores the favourite state after remounting", () => {
-    const { unmount } = render(<RecipeDetail recipe={mockRecipe} />);
+    const { unmount } = render(<RecipeDetail recipe={mockRecipe} />, {
+      wrapper,
+    });
 
     fireEvent.click(
       screen.getByRole("button", {
@@ -223,7 +236,7 @@ describe("RecipeDetail", () => {
 
     unmount();
 
-    render(<RecipeDetail recipe={mockRecipe} />);
+    render(<RecipeDetail recipe={mockRecipe} />, { wrapper });
 
     expect(
       screen.getByRole("button", {
@@ -233,7 +246,7 @@ describe("RecipeDetail", () => {
   });
 
   it("renders comments below the recipe with the correct recipe ID", () => {
-    render(<RecipeDetail recipe={mockRecipe} />);
+    render(<RecipeDetail recipe={mockRecipe} />, { wrapper });
 
     const article = screen.getByRole("article");
     const comments = screen.getByRole("region", {

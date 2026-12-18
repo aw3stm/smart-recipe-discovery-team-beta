@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getFavorites, saveFavorites } from "@/lib/favorites";
+import Link from "next/link";
+import { useFavorites } from "@/context/FavoritesContext";
 import { Button } from "@/components/ui/Button";
 import Alert from "@/components/ui/Alert";
 
@@ -16,59 +16,18 @@ export default function FavoriteButton({
   recipeTitle,
   className,
 }: FavoriteButtonProps) {
-  const [isFavorite, setIsFavorite] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    function syncFavorites() {
-      const favorites = getFavorites();
-
-      if (favorites !== null) {
-        setIsFavorite(favorites.includes(recipeId));
-      }
-    }
-
-    syncFavorites();
-
-    window.addEventListener("storage", syncFavorites);
-    window.addEventListener("favorites-changed", syncFavorites);
-
-    return () => {
-      window.removeEventListener("storage", syncFavorites);
-      window.removeEventListener("favorites-changed", syncFavorites);
-    };
-  }, [recipeId]);
-
-  function toggleFavorite() {
-    const favorites = getFavorites();
-
-    if (favorites === null) {
-      setError("Could not update favorites. Please try again.");
-      return;
-    }
-
-    const nextState = !favorites.includes(recipeId);
-
-    const updatedFavorites = nextState
-      ? [...new Set([...favorites, recipeId])]
-      : favorites.filter((id) => id !== recipeId);
-
-    if (!saveFavorites(updatedFavorites)) {
-      setError("Could not update favorites. Please try again.");
-      return;
-    }
-
-    setError(null);
-    setIsFavorite(nextState);
-    window.dispatchEvent(new Event("favorites-changed"));
-  }
+  const { favoriteIds, isLoading, pendingIds, updateError, toggleFavorite } =
+    useFavorites();
+  const isFavorite = favoriteIds.includes(recipeId);
+  const error = updateError?.recipeId === recipeId ? updateError : null;
 
   return (
     <>
       <Button
         variant="icon"
         className={`bg-clip-content p-0.5! shadow-none! ${className ?? ""}`}
-        onClick={toggleFavorite}
+        onClick={() => toggleFavorite(recipeId)}
+        disabled={isLoading || pendingIds.includes(recipeId)}
         aria-label={`Favorite ${recipeTitle}`}
         aria-pressed={isFavorite}
       >
@@ -88,7 +47,15 @@ export default function FavoriteButton({
 
       {error && (
         <div className="absolute inset-x-3 top-16 z-2">
-          <Alert variant="error" message={error} />
+          <Alert variant="error" message={error.message} />
+          {error.loginRequired && (
+            <Link
+              href="/login"
+              className="mt-2 inline-flex min-h-11 min-w-11 items-center rounded-[5px] bg-white px-3 font-medium text-primary-dark underline"
+            >
+              Log in again
+            </Link>
+          )}
         </div>
       )}
     </>
