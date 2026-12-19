@@ -42,15 +42,15 @@ Built over 3 one-week sprints as a Noroff school project, with
 
 ## Team Beta
 
-| Name            | Role                       |
-| --------------- | -------------------------- |
-| Anna Vestman    | Scrum Master               |
-| Ellen Jensen    | Lead Designer / Researcher |
-| Lene Johansen   | Frontend Developer         |
-| Mia Stubb-Olsen | Frontend Developer         |
-| Pål Omland      | Frontend Developer         |
-| Ole Håvard      | QA Lead                    |
-| Steffen Heltne  | SEO & Analytics Specialist |
+| Name            | Role                       | GitHub
+| --------------- | -------------------------- | --------------- |
+| Anna Vestman    | Scrum Master               | aw3stm          |
+| Ellen Jensen    | Lead Designer / Researcher | Elljens         |
+| Lene Johansen   | Frontend Developer         | 8headswillroll8 |
+| Mia Stubb-Olsen | Frontend Developer         | miastubb        |
+| Pål Omland      | Frontend Developer         | DYNNIwav        |
+| Ole Håvard      | QA Lead                    | OleKoderNo      |
+| Steffen Heltne  | SEO & Analytics Specialist | ND-Nitro        |
 
 ---
 
