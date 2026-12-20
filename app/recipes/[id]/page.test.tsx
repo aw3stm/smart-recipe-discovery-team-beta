@@ -6,6 +6,9 @@ import { notFound } from "next/navigation";
 import { getSingularRecipe, RecipeNotFoundError } from "@/lib/api";
 import type { Recipe } from "@/types/Recipe";
 import RecipePage from "./page";
+import { buildRecipeSchema } from "@/lib/recipe-schema";
+
+vi.mock("@/lib/recipe-schema", { spy: true });
 
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
@@ -204,6 +207,47 @@ describe("Recipe detail page", () => {
 
     expect(container.querySelector("#injected-script")).not.toBeInTheDocument();
   });
+
+  it.each(["generation", "serialization"])(
+    "renders visible recipe content without JSON-LD after unexpected %s errors",
+    async (operation) => {
+      if (operation === "generation") {
+        vi.mocked(buildRecipeSchema).mockImplementationOnce(() => {
+          throw new Error("Unexpected schema failure");
+        });
+      } else {
+        const schema = buildRecipeSchema(mockRecipe)!;
+        vi.mocked(buildRecipeSchema).mockReturnValueOnce(
+          Object.assign(schema, {
+            toJSON() {
+              throw new Error("Unexpected serialization failure");
+            },
+          }),
+        );
+      }
+
+      const { container } = render(await RecipePage(createProps()));
+
+      expect(
+        container.querySelector('script[type="application/ld+json"]'),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: mockRecipe.title }),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Flour")).toBeInTheDocument();
+      expect(screen.getByText("Prepare the dough.")).toBeInTheDocument();
+      expect(
+        screen.getByRole("region", { name: "Ingredients" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("region", { name: "Instructions" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("region", { name: "Comments" }),
+      ).toBeInTheDocument();
+      expect(notFound).not.toHaveBeenCalled();
+    },
+  );
 
   it("passes the route ID to the API service", async () => {
     await RecipePage(createProps());

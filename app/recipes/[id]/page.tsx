@@ -21,15 +21,25 @@ export default async function RecipePage({
     throw error;
   }
 
-  const recipeSchema = buildRecipeSchema(recipe);
+  let recipeJsonLd: string | undefined;
+
+  try {
+    const recipeSchema = buildRecipeSchema(recipe);
+    if (recipeSchema) {
+      recipeJsonLd = JSON.stringify(recipeSchema).replace(/</g, "\\u003c");
+    }
+  } catch {
+    // Structured data is optional and must not prevent the recipe from rendering.
+    recipeJsonLd = undefined;
+  }
 
   return (
     <>
-      {recipeSchema && (
+      {recipeJsonLd && (
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(recipeSchema).replace(/</g, "\\u003c"),
+            __html: recipeJsonLd,
           }}
         />
       )}

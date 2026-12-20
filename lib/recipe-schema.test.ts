@@ -42,6 +42,79 @@ const mockRecipe: Recipe = {
 };
 
 describe("buildRecipeSchema", () => {
+  it.for([undefined, null, 42, false, {}, [], "", "   "])(
+    "omits invalid or empty categories: %j",
+    (category) => {
+      const schema = buildRecipeSchema({
+        ...mockRecipe,
+        category,
+      } as unknown as Recipe);
+      expect(schema).not.toBeNull();
+      expect(schema).not.toHaveProperty("recipeCategory");
+    },
+  );
+
+  describe.each(["ingredients", "instructions"] as const)(
+    "invalid %s",
+    (field) => {
+      it.each([undefined, null, 42, false, "invalid", {}, { length: 1 }])(
+        "rejects malformed collections: %j",
+        (value) => {
+          expect(
+            buildRecipeSchema({
+              ...mockRecipe,
+              [field]: value,
+            } as unknown as Recipe),
+          ).toBeNull();
+        },
+      );
+
+      it("rejects an absent collection", () => {
+        const recipe: Partial<Recipe> = { ...mockRecipe };
+        delete recipe[field];
+        expect(buildRecipeSchema(recipe as Recipe)).toBeNull();
+      });
+    },
+  );
+
+  it.each([
+    null,
+    undefined,
+    42,
+    "Flour",
+    {},
+    { name: "", quantity: 1, unit: "g" },
+    { name: "   ", quantity: 1, unit: "g" },
+    { name: 42, quantity: 1, unit: "g" },
+    { name: "Flour", unit: "g" },
+    { name: "Flour", quantity: "1", unit: "g" },
+    { name: "Flour", quantity: NaN, unit: "g" },
+    { name: "Flour", quantity: Infinity, unit: "g" },
+    { name: "Flour", quantity: -Infinity, unit: "g" },
+    { name: "Flour", quantity: 1 },
+    { name: "Flour", quantity: 1, unit: null },
+    { name: "Flour", quantity: 1, unit: 42 },
+  ])("rejects invalid ingredient entries: %j", (ingredient) => {
+    expect(
+      buildRecipeSchema({
+        ...mockRecipe,
+        ingredients: [mockRecipe.ingredients[0], ingredient],
+      } as unknown as Recipe),
+    ).toBeNull();
+  });
+
+  it.for([undefined, null, 42, false, {}, [], "", "   "])(
+    "rejects invalid instruction entries: %j",
+    (instruction) => {
+      expect(
+        buildRecipeSchema({
+          ...mockRecipe,
+          instructions: ["Prepare dough.", instruction],
+        } as unknown as Recipe),
+      ).toBeNull();
+    },
+  );
+
   it("generates valid Recipe structured data from API fields", () => {
     expect(buildRecipeSchema(mockRecipe)).toEqual({
       "@context": "https://schema.org",

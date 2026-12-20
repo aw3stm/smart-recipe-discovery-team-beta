@@ -42,6 +42,33 @@ export function buildRecipeSchema(recipe: Recipe) {
     return null;
   }
 
+  if (
+    !Array.isArray(recipe.ingredients) ||
+    !Array.isArray(recipe.instructions)
+  ) {
+    return null;
+  }
+
+  for (const ingredient of recipe.ingredients) {
+    if (
+      !ingredient ||
+      typeof ingredient !== "object" ||
+      typeof ingredient.name !== "string" ||
+      !ingredient.name.trim() ||
+      typeof ingredient.quantity !== "number" ||
+      !Number.isFinite(ingredient.quantity) ||
+      typeof ingredient.unit !== "string"
+    ) {
+      return null;
+    }
+  }
+
+  for (const instruction of recipe.instructions) {
+    if (typeof instruction !== "string" || !instruction.trim()) {
+      return null;
+    }
+  }
+
   const prepTime = toDuration(recipe.prepTime);
   const cookTime = toDuration(recipe.cookTime);
 
@@ -65,8 +92,9 @@ export function buildRecipeSchema(recipe: Recipe) {
       recipe.servings > 0 && {
         recipeYield: String(recipe.servings),
       }),
-    ...(recipe.category?.trim() && {
-      recipeCategory: recipe.category,
-    }),
+    ...(typeof recipe.category === "string" &&
+      recipe.category.trim() && {
+        recipeCategory: recipe.category,
+      }),
   };
 }
