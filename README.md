@@ -361,7 +361,7 @@ Blockers: Need final colours from design before styling the filter buttons
 | Sprint 2 | 1/12 – 8/12     | Detail page, favourites, SEO and analytics             |
 | Sprint 3 | 8/12 – 20/12    | Data-driven refinements, QA, Lighthouse and final demo |
 
-Sprint reviews and retrospectives are documented in [`/docs/sprints`](./docs/sprints).
+Sprint reviews and retrospectives are documented in [`/docs/sprints.md`](./docs/sprints.md).
 
 ---
 
