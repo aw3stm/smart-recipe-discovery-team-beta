@@ -30,6 +30,18 @@ export interface RecipeResponse {
   meta: Record<string, never>;
 }
 
+export interface Favorite {
+  id: string;
+  recipeId: string;
+  recipe: Recipe;
+  created: string;
+}
+
+export interface FavoritesResponse {
+  data: Favorite[];
+  meta: PaginationMeta;
+}
+
 interface RecipeIngredient {
   name: string;
   quantity: number;
