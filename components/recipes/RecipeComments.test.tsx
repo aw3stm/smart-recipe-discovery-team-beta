@@ -7,6 +7,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import type { RecipeComment } from "@/types/RecipeComment";
@@ -475,5 +476,164 @@ describe("RecipeComments", () => {
     expect(await screen.findByText(comment.text)).toBeTruthy();
     expect(screen.getAllByText(newComment.text)).toHaveLength(1);
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  describe("own comments", () => {
+    const COMMENT_ID = "00000000-0000-4000-8000-000000000002";
+    const ownComment: RecipeComment = { ...comment, id: COMMENT_ID };
+    const otherComment: RecipeComment = {
+      ...newComment,
+      author: { name: "other_user", avatar: null },
+    };
+
+    it("shows edit and delete only on the logged-in user's comments", async () => {
+      logIn();
+
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(response([ownComment, otherComment])),
+      );
+
+      render(<RecipeComments recipeId={RECIPE_ID} />);
+
+      await screen.findByText(otherComment.text);
+
+      expect(
+        screen.getAllByRole("button", { name: /^Edit your comment/ }),
+      ).toHaveLength(1);
+      expect(
+        screen.getAllByRole("button", { name: /^Delete your comment/ }),
+      ).toHaveLength(1);
+    });
+
+    it("shows no edit or delete buttons when logged out", async () => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response([ownComment])));
+
+      render(<RecipeComments recipeId={RECIPE_ID} />);
+
+      await screen.findByText(ownComment.text);
+
+      expect(screen.queryByRole("button", { name: /your comment/ })).toBeNull();
+    });
+
+    it("saves an edit and updates the list without reloading", async () => {
+      logIn();
+
+      const updated = { ...ownComment, text: "Even better with lemon" };
+      const mockFetch = vi
+        .fn()
+        .mockResolvedValueOnce(response([ownComment]))
+        .mockResolvedValueOnce(response(updated));
+
+      vi.stubGlobal("fetch", mockFetch);
+
+      render(<RecipeComments recipeId={RECIPE_ID} />);
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: /^Edit your comment/ }),
+      );
+      fireEvent.change(
+        screen.getByRole("textbox", { name: "Edit your comment" }),
+        { target: { value: updated.text } },
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Save comment" }));
+
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("textbox", { name: "Edit your comment" }),
+        ).toBeNull();
+      });
+
+      const list = within(screen.getByRole("list"));
+
+      expect(list.getByText(updated.text)).toBeInTheDocument();
+      expect(list.queryByText(ownComment.text)).toBeNull();
+      expect(mockFetch).toHaveBeenLastCalledWith(`${URL}/${COMMENT_ID}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ text: updated.text }),
+      });
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+    });
+
+    it("deletes after confirmation and updates the list and count", async () => {
+      logIn();
+
+      const mockFetch = vi
+        .fn()
+        .mockResolvedValueOnce(response([ownComment, otherComment]))
+        .mockResolvedValueOnce({ ok: true, status: 204 });
+
+      vi.stubGlobal("fetch", mockFetch);
+
+      render(<RecipeComments recipeId={RECIPE_ID} />);
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: /^Delete your comment/ }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Confirm delete" }));
+
+      expect(
+        await screen.findByRole("heading", { name: "Comments (1)" }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(ownComment.text)).toBeNull();
+      expect(screen.getByText(otherComment.text)).toBeInTheDocument();
+      expect(mockFetch).toHaveBeenLastCalledWith(`${URL}/${COMMENT_ID}`, {
+        method: "DELETE",
+      });
+    });
+
+    it("keeps the comment when the session expires while deleting", async () => {
+      logIn();
+
+      vi.stubGlobal(
+        "fetch",
+        vi
+          .fn()
+          .mockResolvedValueOnce(response([ownComment]))
+          .mockResolvedValueOnce(response(null, 401)),
+      );
+
+      render(<RecipeComments recipeId={RECIPE_ID} />);
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: /^Delete your comment/ }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Confirm delete" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Your session has expired. Please log in again.",
+      );
+      expect(screen.getByText(ownComment.text)).toBeInTheDocument();
+    });
+
+    it("keeps the old text when an edit returns an invalid response", async () => {
+      logIn();
+
+      vi.stubGlobal(
+        "fetch",
+        vi
+          .fn()
+          .mockResolvedValueOnce(response([ownComment]))
+          .mockResolvedValueOnce(response({ id: "invalid" })),
+      );
+
+      render(<RecipeComments recipeId={RECIPE_ID} />);
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: /^Edit your comment/ }),
+      );
+      fireEvent.change(
+        screen.getByRole("textbox", { name: "Edit your comment" }),
+        { target: { value: "Even better with lemon" } },
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Save comment" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Unable to save comment. Please try again.",
+      );
+    });
   });
 });

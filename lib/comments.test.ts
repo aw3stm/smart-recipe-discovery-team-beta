@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getRecipeComments, addRecipeComment } from "./comments";
+import {
+  getRecipeComments,
+  addRecipeComment,
+  updateRecipeComment,
+  deleteRecipeComment,
+} from "./comments";
 
 const RECIPE_ID = "00000000-0000-4000-8000-000000000001";
 
@@ -257,5 +262,137 @@ describe("Recipe comments API service", () => {
     ]);
 
     await expect(getRecipeComments(RECIPE_ID)).resolves.toEqual([comment]);
+  });
+});
+
+describe("Own comment edit and delete", () => {
+  const COMMENT_ID = "00000000-0000-4000-8000-000000000002";
+  const COMMENT_URL = `https://v2.api.noroff.dev/recipe-book/comments/${COMMENT_ID}`;
+
+  it("updates a comment with authenticated headers", async () => {
+    const updated = { ...comment, id: COMMENT_ID, text: "Even better" };
+    const mockFetch = mockResponse(updated);
+
+    await expect(
+      updateRecipeComment(
+        RECIPE_ID,
+        COMMENT_ID,
+        "  Even better  ",
+        credentials,
+      ),
+    ).resolves.toEqual(updated);
+
+    expect(mockFetch).toHaveBeenCalledWith(COMMENT_URL, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer test-token",
+        "X-Noroff-API-Key": "test-api-key",
+      },
+      body: JSON.stringify({ text: "Even better" }),
+      cache: "no-store",
+    });
+  });
+
+  it("rejects an updated comment that belongs to another recipe", async () => {
+    mockResponse({ ...comment, id: COMMENT_ID, recipeId: "another-recipe" });
+
+    await expect(
+      updateRecipeComment(RECIPE_ID, COMMENT_ID, "Even better", credentials),
+    ).rejects.toMatchObject({ status: 502 });
+  });
+
+  it.each(["", " ", "a".repeat(281)])(
+    "rejects invalid edited text %j without fetching",
+    async (text) => {
+      const mockFetch = vi.fn();
+
+      vi.stubGlobal("fetch", mockFetch);
+
+      await expect(
+        updateRecipeComment(RECIPE_ID, COMMENT_ID, text, credentials),
+      ).rejects.toMatchObject({ status: 400 });
+
+      expect(mockFetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["", "comment-1", "../recipes"])(
+    "rejects invalid comment ID %j without fetching",
+    async (id) => {
+      const mockFetch = vi.fn();
+
+      vi.stubGlobal("fetch", mockFetch);
+
+      await expect(
+        updateRecipeComment(RECIPE_ID, id, "Even better", credentials),
+      ).rejects.toMatchObject({ status: 400 });
+      await expect(deleteRecipeComment(id, credentials)).rejects.toMatchObject({
+        status: 400,
+      });
+
+      expect(mockFetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rejects an invalid recipe ID before editing", async () => {
+    const mockFetch = vi.fn();
+
+    vi.stubGlobal("fetch", mockFetch);
+
+    await expect(
+      updateRecipeComment("invalid-id", COMMENT_ID, "Even better", credentials),
+    ).rejects.toMatchObject({ status: 400 });
+
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("deletes a comment with authenticated headers", async () => {
+    const mockFetch = vi.fn().mockResolvedValue({ ok: true, status: 204 });
+
+    vi.stubGlobal("fetch", mockFetch);
+
+    await expect(
+      deleteRecipeComment(COMMENT_ID, credentials),
+    ).resolves.toBeUndefined();
+
+    expect(mockFetch).toHaveBeenCalledWith(COMMENT_URL, {
+      method: "DELETE",
+      headers: {
+        Authorization: "Bearer test-token",
+        "X-Noroff-API-Key": "test-api-key",
+      },
+      cache: "no-store",
+    });
+  });
+
+  it.each([401, 403, 404, 500])(
+    "keeps the status of failed edit and delete requests with HTTP %i",
+    async (status) => {
+      mockResponse(null, status);
+
+      await expect(
+        updateRecipeComment(RECIPE_ID, COMMENT_ID, "Even better", credentials),
+      ).rejects.toMatchObject({ name: "CommentApiError", status });
+      await expect(
+        deleteRecipeComment(COMMENT_ID, credentials),
+      ).rejects.toMatchObject({ name: "CommentApiError", status });
+    },
+  );
+
+  it("requires an access token before editing or deleting", async () => {
+    const mockFetch = vi.fn();
+    const noToken = { ...credentials, accessToken: " " };
+
+    vi.stubGlobal("fetch", mockFetch);
+
+    await expect(
+      updateRecipeComment(RECIPE_ID, COMMENT_ID, "Even better", noToken),
+    ).rejects.toMatchObject({ status: 401 });
+    await expect(
+      deleteRecipeComment(COMMENT_ID, noToken),
+    ).rejects.toMatchObject({ status: 401 });
+
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 });

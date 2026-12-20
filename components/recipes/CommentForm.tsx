@@ -8,12 +8,34 @@ import Link from "next/link";
 
 interface CommentFormProps {
   onSubmit: (text: string) => Promise<void>;
+  initialText?: string;
+  onCancel?: () => void;
 }
 
-export default function CommentForm({ onSubmit }: CommentFormProps) {
-  const id = useId();
+const addCopy = {
+  label: "Your comment",
+  submit: "Add comment",
+  submitting: "Adding comment...",
+  error: "Unable to add comment. Please try again.",
+};
 
-  const [text, setText] = useState("");
+const editCopy = {
+  label: "Edit your comment",
+  submit: "Save comment",
+  submitting: "Saving comment...",
+  error: "Unable to save comment. Please try again.",
+};
+
+export default function CommentForm({
+  onSubmit,
+  initialText = "",
+  onCancel,
+}: CommentFormProps) {
+  const id = useId();
+  const isEditing = onCancel !== undefined;
+  const copy = isEditing ? editCopy : addCopy;
+
+  const [text, setText] = useState(initialText);
   const [validationError, setValidationError] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [loginRequired, setLoginRequired] = useState(false);
@@ -48,8 +70,10 @@ export default function CommentForm({ onSubmit }: CommentFormProps) {
     try {
       await onSubmit(trimmedText);
 
-      setText("");
-      setSuccess("Comment added successfully.");
+      if (!isEditing) {
+        setText("");
+        setSuccess("Comment added successfully.");
+      }
     } catch (error) {
       if (
         error instanceof Error &&
@@ -58,7 +82,7 @@ export default function CommentForm({ onSubmit }: CommentFormProps) {
         setSubmitError("Your session has expired. Please log in again.");
         setLoginRequired(true);
       } else {
-        setSubmitError("Unable to add comment. Please try again.");
+        setSubmitError(copy.error);
       }
     } finally {
       submittingRef.current = false;
@@ -76,7 +100,7 @@ export default function CommentForm({ onSubmit }: CommentFormProps) {
       <Textarea
         id={id}
         name="comment"
-        label="Your comment"
+        label={copy.label}
         placeholder="Share your tips and experiences..."
         value={text}
         required
@@ -94,13 +118,27 @@ export default function CommentForm({ onSubmit }: CommentFormProps) {
         {validationError}
       </p>
 
-      <Button
-        type="submit"
-        disabled={isSubmitting}
-        className="w-full sm:w-auto"
-      >
-        {isSubmitting ? "Adding comment..." : "Add comment"}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="submit"
+          disabled={isSubmitting}
+          className="w-full sm:w-auto"
+        >
+          {isSubmitting ? copy.submitting : copy.submit}
+        </Button>
+
+        {onCancel && (
+          <Button
+            variant="secondary"
+            disabled={isSubmitting}
+            aria-label="Cancel editing"
+            onClick={onCancel}
+            className="w-full sm:w-auto"
+          >
+            Cancel
+          </Button>
+        )}
+      </div>
 
       {submitError && (
         <p role="alert" className="text-sm text-red-600">
@@ -117,9 +155,11 @@ export default function CommentForm({ onSubmit }: CommentFormProps) {
         </Link>
       )}
 
-      <p role="status" className="text-sm text-text">
-        {success}
-      </p>
+      {!isEditing && (
+        <p role="status" className="text-sm text-text">
+          {success}
+        </p>
+      )}
     </form>
   );
 }

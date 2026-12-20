@@ -46,9 +46,9 @@ export default function RecipeExplorer({ recipes }: RecipeExplorerProps) {
         <EmptyState message="No recipes match your search or filters." />
       ) : (
         <RecipeGrid>
-          {filteredRecipes.map((recipe) => (
+          {filteredRecipes.map((recipe, index) => (
             <li key={recipe.id}>
-              <RecipeCard recipe={recipe} />
+              <RecipeCard recipe={recipe} prioritizeImage={index === 0} />
             </li>
           ))}
         </RecipeGrid>
